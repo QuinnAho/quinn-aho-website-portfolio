@@ -1,608 +1,76 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
-      <meta charset="utf-8">
-      <meta http-equiv="Cache-Control" content="no-cache">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-      <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-      <meta name="apple-mobile-web-app-capable" content="yes">
-      <meta name="mobile-web-app-capable" content="yes">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
 
-      <link rel="apple-touch-icon" href="logo.png">
-      <link rel="icon" href="logo.png">
+    <title>Quinn Aho</title>
+    <meta name="description" content="Interactive portfolio of Quinn Aho, graphics and XR engineer. Features real-time 3D visuals, WebGL effects, and immersive project showcases.">
+    <link rel="canonical" href="https://quinnaho.dev/">
 
-      <title>Quinn Aho</title>
-      <meta name="description" content="Interactive portfolio of Quinn Aho, graphics and XR engineer. Features real-time 3D visuals, WebGL effects, and immersive project showcases.">
-      <meta name="keywords" content="Quinn Aho, graphics engineer, XR engineer, portfolio, web design, Unreal Engine, Three.js, WebGL">
-      <meta property="og:type" content="website">
-      <meta property="og:title" content="Quinn Aho - Graphics/XR Engineer Portfolio">
-      <meta property="og:description" content="Interactive portfolio showcasing real-time graphics, XR development, and immersive web experiences by Quinn Aho.">
-      <meta property="og:url" content="https://quinnaho.dev/">
-      <meta property="og:image" content="https://quinnaho.dev/logo.png">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Quinn Aho - Graphics/XR Engineer Portfolio">
+    <meta property="og:description" content="Interactive portfolio showcasing real-time graphics, XR development, and immersive web experiences by Quinn Aho.">
+    <meta property="og:url" content="https://quinnaho.dev/">
+    <meta property="og:image" content="https://quinnaho.dev/media/img/social-preview.jpg">
+    <meta name="twitter:card" content="summary_large_image">
 
-      <link rel="canonical" href="https://quinnaho.dev/">
+    <link rel="icon" href="media/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="media/icons/apple-touch-icon.png">
 
-      <!-- Styles -->
-      <link rel="stylesheet" href="/styles.css">
-
-      <!-- Fonts -->
-      <link rel="preconnect" href="https://fonts.googleapis.com">
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-      <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500&family=DM+Serif+Display&family=IBM+Plex+Sans:wght@500&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Playfair+Display:ital,wght@0,500;1,500&family=Space+Grotesk:wght@500&family=Tangerine:wght@700&display=swap" rel="stylesheet">
-
-      <!-- Analytics (unchanged) -->
-      <script>
-        window.ga = window.ga || function(){ (ga.q = ga.q || []).push(arguments) };
-        ga.l = +new Date;
-        ga('create', 'UA-105392568-1', 'auto');
-        ga('send', 'pageview');
-      </script>
-      <script async src="https://www.google-analytics.com/analytics.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+    <link rel="stylesheet" href="styles.css">
   </head>
   <body>
-    <!-- Header -->
-    <header class="main-header">
-      <button class="side-nav-toggle" aria-label="Toggle navigation">&#9776;</button>
-      <div class="header-guide" id="header-guide"></div>
+    <!-- this file is only the frame, the text lives in content.js -->
+    <header class="site-header">
+      <button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="side-nav">
+        <span class="nav-toggle-icon"></span>
+      </button>
+      <p class="guide" id="guide" aria-hidden="true"></p>
     </header>
 
-    <nav class="side-nav">
-      <ul class="nav-links">
-        <li><a href="#projects">Projects</a></li>
-        <li><a href="#experience">Experience</a></li>
-        <li><a href="#education">Education</a></li>
-        <li><a href="#skills">Skills</a></li>
-        <li><a href="#contact">Contact</a></li>
-      </ul>
+    <nav class="side-nav" id="side-nav" aria-label="Sections">
+      <ul class="side-nav-links"></ul>
+      <span class="side-nav-handle" aria-hidden="true">
+        <svg class="chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </span>
     </nav>
 
-    <div class="side-nav-arrow" aria-hidden="true">
-      <div class="arrow-icon">
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 17.414l-6.707-6.707 1.414-1.414L12 14.586l5.293-5.293 1.414 1.414z"/>
-        </svg>
-      </div>
-    </div>
-
-    <!-- Hero -->
-    <section class="hero">
-      <canvas aria-label="Interactive fluid simulation background" role="img"></canvas>
-      <div class="scroll-arrow">
-        <a href="#intro" id="scroll-arrow">
-          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 17.414l-6.707-6.707 1.414-1.414L12 14.586l5.293-5.293 1.414 1.414z"/>
-          </svg>
+    <main>
+      <section class="hero" id="hero" aria-label="Interactive fluid simulation">
+        <canvas id="fluid" aria-hidden="true"></canvas>
+        <a class="scroll-cue" href="#intro" aria-label="Scroll to my work">
+          <svg class="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
         </a>
-      </div>
-    </section>
-
-    <!-- Border wrapper with full-page section under hero -->
-    <div class="border-wrapper">
-      <div class="border-top"></div>
-      <div class="border-right"></div>
-      <!-- <div class="border-bottom"></div> -->
-      <div class="border-left"></div>
-
-      <section class="intro-combined" id="intro">
-        <div class="intro-split">
-          <!-- Top half: CUBE -->
-          <div class="intro-top">
-            <div class="intro-top-inner">
-              <div class="cube-wrap">
-                <canvas id="intro-cube"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bottom half: HORIZONTAL PAGES -->
-          <div class="intro-bottom">
-            <div class="pages-scroll" id="intro-pages">
-              <!-- Page 0: Home (title + resume) -->
-              <section class="page page-home">
-                <div class="page-inner">
-                  <h1 class="intro-title">QUINN AHO</h1>
-                  <a id="download-resume-btn"
-                     href="media/QuinnAhoResume.pdf"
-                     download="QuinnAhoResume.pdf">Download Resume</a>
-
-                  <p class="page-blurb">
-                    Hi! I'm Quinn: Software engineer with a lot of intrests: AI, Grapihcs, Game Engine, Full Stack.
-                  </p>
-                </div>
-              </section>
-
-              <!-- Page 1: Education -->
-              <section class="page page-education">
-                <div class="page-inner">
-                  <h2>EDUCATION</h2>
-                  <p class="page-blurb">Quick snapshot of my academic background.</p>
-
-                  <button class="page-up-arrow" data-target="education-details" aria-label="Open education details">
-                    &#x2191;
-                  </button>
-                </div>
-              </section>
-
-              <!-- Page 2: Skills -->
-              <section class="page page-skills">
-                <div class="page-inner">
-                  <h2>SKILLS</h2>
-                  <p class="page-blurb">
-                    My favourite engines, tools and languages, at a glance.
-                  </p>
-                  <button class="page-up-arrow"
-                          data-target="skills-details"
-                          aria-label="Open skills details">
-                    &#x2191;
-                  </button>
-                </div>
-              </section>
-
-              <!-- Page 3: Projects -->
-              <section class="page page-projects">
-                <div class="page-inner">
-                  <h2>PROJECTS</h2>
-                  <p class="page-blurb">
-                    A tour of personal and team work, from prototypes to polished builds.
-                  </p>
-                  <button class="page-up-arrow"
-                          data-target="projects-details"
-                          aria-label="Open projects details">
-                    &#x2191;
-                  </button>
-                </div>
-              </section>
-
-              <!-- Page 4: Experience -->
-              <section class="page page-experience">
-                <div class="page-inner">
-                  <h2>EXPERIENCE</h2>
-                  <p class="page-blurb">
-                    Roles, responsibilities and measurable impact across teams.
-                  </p>
-                  <button class="page-up-arrow"
-                          data-target="experience-details"
-                          aria-label="Open experience details">
-                    &#x2191;
-                  </button>
-                </div>
-              </section>
-
-              <!-- Page 5: Contact -->
-              <section class="page page-contact">
-                <div class="page-inner">
-                  <h2>CONTACT</h2>
-                  <p class="page-blurb">
-                    Let's get in touch, open to collaborations and new opportunities.
-                  </p>
-                  <button class="page-up-arrow"
-                          data-target="contact-details"
-                          aria-label="Open contact details">
-                    &#x2191;
-                  </button>
-                </div>
-              </section>
-            </div>
-          </div>
-        </div>
       </section>
-    </div>
 
-    <!-- Detail sheets (ONE per ID) -->
-    <!-- Education Sheet -->
-    <div class="detail-sheet" id="education-details">
-      <button class="sheet-close" aria-label="Close">&#x2193;</button>
-      <div class="sheet-content">
-        <h3>Education</h3>
-        <div class="edu-grid">
-          <div class="edu-card card">
-            <h4>Wayne State University</h4>
-            <div class="school">B.S. in Computer Science Engineering</div>
-            <div class="row">
-              <span>Aug 2022 - May 2026</span>
-              <span>Major GPA: 3.86</span>
-              <span>Overall GPA: 3.2</span>
-            </div>
-            <ul>
-              <li>Relevant coursework: Computer Graphics I, DSA, Game Programming, CS I&II, Java, C++ for Gaming, Intro to LLMs, 3D Graphical and Geometric Modeling.</li>
-              <li>Awards: Congressional App Challenge (Winner), Dean's List (3 years), Edward &amp; Bernard Gaffney Scholarships.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
+      <section class="intro" id="intro">
+        <canvas id="intro-cube" aria-hidden="true"></canvas>
+        <div class="pager" id="pager"></div>
+        <div class="pager-tabs" id="pager-tabs" role="group" aria-label="Pages"></div>
+        <footer class="site-footer">
+          <p>
+            &copy; <span id="year">2026</span> Quinn Aho. All rights reserved. Fluid simulation based on
+            <a href="https://github.com/PavelDoGreat/WebGL-Fluid-Simulation" target="_blank" rel="noopener">Pavel Dobryakov's WebGL Fluid Simulation</a>
+            (MIT License). Built with <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a> (MIT License).
+          </p>
+        </footer>
+      </section>
+    </main>
 
-    <!-- Skills Sheet -->
-    <div class="detail-sheet" id="skills-details" aria-hidden="true">
-      <button class="sheet-close" aria-label="Close">&#x2193;</button>
-      <div class="sheet-content">
-        <h3>Skills</h3>
-        <div class="skills-grid">
-          <section class="skill-card card">
-            <h4>Engines &amp; XR</h4>
-            <ul>
-              <li>Unreal Engine 4/5 (C++ / Blueprints)</li>
-              <li>Unity (C#)</li>
-              <li>XR Dev (HTC &amp; Oculus SDK)</li>
-              <li>MetaHuman, Niagara, Sequencer</li>
-            </ul>
-          </section>
+    <div id="sheets"></div>
 
-          <section class="skill-card card">
-            <h4>Graphics &amp; Shaders</h4>
-            <ul>
-              <li>OpenGL, GLSL/HLSL</li>
-              <li>Real-time rendering &amp; post</li>
-              <li>Procedural FX / VFX</li>
-              <li>Optimization &amp; profiling</li>
-            </ul>
-          </section>
+    <noscript>
+      <p class="no-script">
+        This site needs JavaScript. You can still <a href="media/QuinnAhoResume.pdf">read my resume</a>
+        or find me on <a href="https://www.linkedin.com/in/quinn-aho-76b315223/">LinkedIn</a>.
+      </p>
+    </noscript>
 
-          <section class="skill-card card">
-            <h4>Languages</h4>
-            <ul>
-              <li>C++, C#, Java, Python</li>
-              <li>JavaScript / TypeScript (web/Three.js)</li>
-            </ul>
-          </section>
-
-          <section class="skill-card card">
-            <h4>Tools &amp; DCC</h4>
-            <ul>
-              <li>Blender, Houdini, Substance</li>
-              <li>NX, SolidWorks, 3ds Max</li>
-              <li>Ableton (sound design), DaVinci Resolve</li>
-            </ul>
-          </section>
-
-          <section class="skill-card card">
-            <h4>DevOps &amp; Process</h4>
-            <ul>
-              <li>Git, Perforce (GitLab/Bitbucket)</li>
-              <li>Jira, Confluence, Agile/Scrum</li>
-              <li>CI/CD, PowerShell, Virtualization</li>
-            </ul>
-          </section>
-
-          <section class="skill-card card">
-            <h4>Backend &amp; Web</h4>
-            <ul>
-              <li>Node.js, MongoDB</li>
-              <li>HTML/CSS/JS, Three.js</li>
-              <li>Hugging Face, GPT API</li>
-            </ul>
-          </section>
-        </div>
-      </div>
-    </div>
-
-    <!-- Projects Sheet -->
-    <div class="detail-sheet" id="projects-details">
-      <button class="sheet-close" aria-label="Close">&#x2193;</button>
-      <div class="sheet-content">
-        <h3>Projects</h3>
-        <ul class="project-list">
-          <li class="card project-card project-card-actions">
-            <div class="project-content">
-              <strong>Blueprint Health Analyzer</strong>
-              Unreal Editor plugin that catches Blueprint and asset issues with deterministic reports for faster fixes and CI enforcement.
-            </div>
-            <div class="project-overlay project-overlay-actions" aria-label="Blueprint Health Analyzer links">
-              <a href="https://www.youtube.com/watch?v=c7IdFpv8CDs&t=2s" class="project-action" target="_blank" rel="noopener noreferrer">
-                Watch Demo
-              </a>
-              <a href="https://immersalab.dev/blueprint-health-analyzer/" class="project-action project-action-secondary" target="_blank" rel="noopener noreferrer">
-                Website
-              </a>
-            </div>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>Glint3D</strong>
-              Fast, lightweight 3D viewer and renderer built for AI and automation. Focuses on deterministic JSON Ops and headless rendering for CI/CD.
-            </div>
-            <a href="https://github.com/QuinnAho/Glint3D" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">GitHub</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>MILESTONE</strong>
-              AI-ready, machine-readable workflow that improves prompts, tracks AI actions, and keeps progress clear and controlled. Built with Electron and React.
-            </div>
-            <a href="https://github.com/QuinnAho/Milestone" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">GitHub</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>Golem's Curse</strong>
-              Full-length UE5 cinematic with original sound/post.
-            </div>
-            <a href="https://www.youtube.com/watch?v=d8QPDpQtJI4" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">Watch</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>User Management Portal</strong>
-              Full-stack authentication with advanced search and filtering. Node.js, Express, MySQL, and vanilla JavaScript.
-            </div>
-            <a href="https://github.com/QuinnAho/DatabaseProject1" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">GitHub</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>Vision VR Enhancements</strong>
-              UX features and debug tools for Corvid's in-house sim software.
-            </div>
-            <a href="https://youtu.be/MM4_4wsBuC8" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">Watch</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>AI Avatar Animation System</strong>
-              Real-time animation blending with Audio2Face + ElevenLabs.
-            </div>
-            <a href="https://youtu.be/xbMaAssRC9g" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">Watch</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>KPI Recorder</strong>
-              Unreal plugin to extract simulation data and compute KPIs for vehicle analysis.
-            </div>
-            <div class="project-overlay project-overlay-disabled">
-              <span class="overlay-text">No link available</span>
-            </div>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>VR Air Awareness Training Simulation</strong>
-              Air-awareness trainer with real-time comeout control and hand tracking.
-            </div>
-            <a href="https://devpost.com/software/vr-air-awareness-training-simulator" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">Devpost</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>Raytheon Cinematic</strong>
-              UE sequencer promo with custom FX and CAD translation.
-            </div>
-            <div class="project-overlay project-overlay-disabled">
-              <span class="overlay-text">No link available</span>
-            </div>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>ATD Positioning Tool</strong>
-              VR IK tool to intuitively pose Hybrid III ATD with joint limits.
-            </div>
-            <a href="https://youtu.be/UsT4EdJYFr4" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">Watch</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>Military Ground Vehicle Sim</strong>
-              Interactive military simulations and optimized VR environments.
-            </div>
-            <div class="project-overlay project-overlay-disabled">
-              <span class="overlay-text">No link available</span>
-            </div>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>RealityRift</strong>
-              Hackathon VR with AI + MetaHumans for interactive history.
-            </div>
-            <a href="https://devpost.com/software/realityrift" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">Devpost</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>UE5 Weather Viz</strong>
-              Weather visualization system for architectural workflows (C++/Blueprint).
-            </div>
-            <a href="https://youtu.be/L1CMBg4MvKo" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">Watch</span>
-            </a>
-          </li>
-          <li class="card project-card">
-            <div class="project-content">
-              <strong>Metahuman Punch Animation</strong>
-              Quick mocap + keyframed test.
-            </div>
-            <a href="https://www.youtube.com/watch?v=_YsaMV5zTgg" class="project-overlay" target="_blank" rel="noopener noreferrer">
-              <span class="overlay-text">Watch</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- Experience Sheet -->
-    <div class="detail-sheet" id="experience-details">
-      <button class="sheet-close" aria-label="Close">&#x2193;</button>
-      <div class="sheet-content">
-        <h3>Experience</h3>
-
-        <div class="xp-timeline">
-          <article class="xp-item card">
-            <div class="timeline-content">
-              <h4><strong>Johns Hopkins Applied Physics Lab (APL)</strong>, <em>Immersive / Software Development Intern</em></h4>
-              <p><small>May 2024 - Present · Laurel, MD</small></p>
-              <p>Contributed to vehicle training simulation software for Navy soldiers using Unity (C#). Built an internal CAD viewer in Unreal Engine for maintainers to inspect vehicle subsystems. Developed shaders and environment effects to improve simulation realism. Supported DevOps tasks: PowerShell scripting, virtualization, and CI/CD setup.</p>
-            </div>
-          </article>
-
-          <article class="xp-item card">
-            <div class="timeline-content">
-              <h4><strong>GS Engineering</strong>, <em>Simulation Engineering Intern</em></h4>
-              <p><small>Nov 2023 - May 2024 · Houghton, MI</small></p>
-              <p>Led development of a KPI plugin in Unreal Engine to extract/analyze vehicle simulation data. Created/rigged vehicle mockups in Blender; tuned collision and suspension in UE. Participated in Agile scrums and cross-team planning.</p>
-            </div>
-          </article>
-
-          <article class="xp-item card">
-            <div class="timeline-content">
-              <h4><strong>GS Engineering</strong>, <em>Technology Growth Intern (High School)</em></h4>
-              <p><small>May 2021 - Aug 2022 · Houghton, MI</small></p>
-              <p>Researched and developed VR simulation environments for military applications in UE. Helped establish CAD-to-game-engine workflows for engineering visualization.</p>
-            </div>
-          </article>
-
-          <article class="xp-item card">
-            <div class="timeline-content">
-              <h4><strong>Corvid Technologies</strong>, <em>VR Visualization Intern</em></h4>
-              <p><small>May 2023 - Aug 2023 · Mooresville, NC</small></p>
-              <p>Developed UE4/UE5 Blueprint &amp; C++ VR tools; delivered a Raytheon promo cinematic. Built a VR IK ATD positioning tool with per-DoF joint limits and IK posing. Improved <em>VISION</em>: label mapping, menu reset, material error checks, etc.</p>
-            </div>
-          </article>
-
-          <article class="xp-item card">
-            <div class="timeline-content">
-              <h4><strong>NextGenCoding</strong>, <em>Junior Unreal Developer (Contract)</em></h4>
-              <p><small>Sept 2024 - Nov 2024</small></p>
-              <p>Integrated APIs and designed animation systems for realistic AI MetaHuman interactions. Worked with ElevenLabs and NVIDIA Audio2Face for real-time voice-to-facial sync.</p>
-            </div>
-          </article>
-        </div>
-      </div>
-    </div>
-
-    <!-- Contact Sheet -->
-      <div class="detail-sheet" id="contact-details">
-        <button class="sheet-close" aria-label="Close">&#x2193;</button>
-        <div class="sheet-content">
-          <h3>Contact</h3>
-          <div class="contact-card card">
-            <p>Email: quinnaho123@gmail.com</p>
-            <p>LinkedIn:
-              <a href="https://www.linkedin.com/in/quinn-aho-76b315223/" target="_blank" rel="noopener noreferrer">
-                linkedin.com/in/quinn-aho-76b315223
-              </a>
-            </p>
-          </div>
-        </div>
-      </div>
-
-    <!-- Footer Attribution -->
-    <footer class="site-footer" style="text-align: center; padding: 2rem 1rem; background: rgba(0,0,0,0.8); color: rgba(255,255,255,0.6); font-size: 0.85rem; border-top: 1px solid rgba(255,255,255,0.1);">
-      <p>&copy; 2025 Quinn Aho. All rights reserved.</p>
-      <p style="margin-top: 0.5rem;">Fluid simulation based on <a href="https://github.com/PavelDoGreat/WebGL-Fluid-Simulation" target="_blank" rel="noopener noreferrer" style="color: rgba(255,255,255,0.8);">Pavel Dobryakov's WebGL Fluid Simulation</a> (MIT License). Built with <a href="https://threejs.org/" target="_blank" rel="noopener noreferrer" style="color: rgba(255,255,255,0.8);">Three.js</a> (MIT License).</p>
-    </footer>
-
-    <!-- fluid sim doesnt work without the promo block-->
-    <div class="promo">
-      <div class="promo-middle">
-        <div class="promo-content">
-          <div class="promo-header">
-            <span class="promo-close">&times;</span>
-          </div>
-          <div class="promo-body">
-            <div class="links-container">
-              <a class="link" id="apple_link" target="_blank"></a>
-              <a class="link" id="google_link" target="_blank"></a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Scripts -->
-    <script type="module">
-      import * as THREE from 'https://unpkg.com/three@0.158.0/build/three.module.js';
-      window.THREE = THREE; // expose for your non-module scripts
-    </script>
-    <script>
-    (() => {
-      const SECTIONS = [
-        document.querySelector('.hero'),
-        document.querySelector('.border-wrapper')
-      ].filter(Boolean);
-
-      if (SECTIONS.length < 2) return;
-
-      const SNAP_DELAY = 160;   // wait after wheel/scroll ends
-      const SNAP_MS    = 900;   // slower glide
-      let tId = null;
-
-      function ease(t){ return t<.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2; }
-
-      function animateScroll(from, to, dur){
-        const start = performance.now();
-        function step(now){
-          const p = Math.min(1, (now - start) / dur);
-          const e = ease(p);
-          window.scrollTo(0, from + (to - from) * e);
-          if (p < 1) requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-      }
-
-      function snap(){
-        const y = window.scrollY;
-        let best = 0, bestDist = Infinity;
-        for (let i=0;i<SECTIONS.length;i++){
-          const top = SECTIONS[i].offsetTop;
-          const d = Math.abs(top - y);
-          if (d < bestDist){ bestDist = d; best = i; }
-        }
-        animateScroll(window.scrollY, SECTIONS[best].offsetTop, SNAP_MS);
-      }
-
-      window.addEventListener('scroll', () => {
-        clearTimeout(tId);
-        tId = setTimeout(snap, SNAP_DELAY);
-      }, { passive:true });
-
-      const arrow = document.getElementById('scroll-arrow');
-      if (arrow && SECTIONS[1]) {
-        arrow.addEventListener('click', e => {
-          e.preventDefault();
-          animateScroll(window.scrollY, SECTIONS[1].offsetTop, SNAP_MS);
-        });
-      }
-
-      // --- Keyboard navigation: up/down arrows for vertical section navigation ---
-      window.addEventListener('keydown', (e) => {
-        // Don't interfere with text input or if sheet is open
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-        const sheetOpen = document.querySelector('.detail-sheet.open');
-        if (sheetOpen) return;
-
-        if (e.key === 'ArrowDown') {
-          const currentY = window.scrollY;
-          const threshold = window.innerHeight * 0.5;
-          if (currentY < threshold && SECTIONS[1]) {
-            e.preventDefault();
-            e.stopPropagation();
-            animateScroll(currentY, SECTIONS[1].offsetTop, SNAP_MS);
-          }
-        } else if (e.key === 'ArrowUp') {
-          const currentY = window.scrollY;
-          const threshold = window.innerHeight * 0.5;
-          if (currentY >= threshold && SECTIONS[0]) {
-            e.preventDefault();
-            e.stopPropagation();
-            animateScroll(currentY, SECTIONS[0].offsetTop, SNAP_MS);
-          }
-        }
-      }, true);
-    })();
-    </script>
-    <script src="scripts/fluid-sim.js"></script>
-    <script src="scripts/dynamic-guide.js" defer></script>
-    <script src="scripts/intro-cube.js" defer></script>
-    <script src="scripts/intro-pages.js" defer></script>
-    <script src="scripts/sheets.js" defer></script>
-    <script src="scripts/side-nav.js" defer></script>
-    <script src="scripts/header-nav.js" defer></script>
+    <script type="module" src="scripts/main.js"></script>
   </body>
 </html>

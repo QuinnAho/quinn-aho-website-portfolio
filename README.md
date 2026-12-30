@@ -9,49 +9,50 @@ Built with **HTML, CSS, and JavaScript**, it features a **WebGL fluid simulation
 an **interactive Three.js cube**, and dynamic UI elements to create an engaging,  
 modern presentation of work and skills.
 
-## General Structure
+## Editing the site
 
-### Root Assets
-- **`index.html`** – Single-page portfolio site; defines main sections (`hero`, `intro`, `projects`, `experience`, `contact`) and wires up scripts/styles.
-- **`styles.css`** – Global styles: layout constants, media queries, scroll snapping, cube frame visuals, and animations.
-- **`media/`** – Static assets: resume PDF, fonts, images, and demonstration videos.
-- **`scripts/`** – Modular JavaScript powering interactivity:
-  - **`fluid-sim.js`** – WebGL fluid simulator (GPU-based fragment/vertex shaders).
-  - **`dynamic-guide.js`** – Cycles header messages when the header enters the viewport.
-  - **`intro-cube.js`** – Interactive 3D cube built with Three.js; supports dragging, snapping, hover scaling.
-  - **`intro-pages.js`** – Synchronizes horizontal page scrolling with cube orientation.
-  - **`sheets.js`** – Manages detail overlays (“sheets”) such as contact, education, etc.
-- **`.vscode/`** – Optional IDE configuration (C/C++ tooling).
+All the text lives in **`content.js`**. The menu, cube, pages, tabs and sheets build themselves from it.
 
----
+- **Add a project, job or skill group:** copy a card in `content.js` and change it. Every field but `title` is optional.
+- **Remove one:** delete its card.
+- **Add, remove or reorder a section:** do the same with an entry in `sections`.
+- **Change the header messages:** edit `guide` at the bottom.
 
-## Important Concepts
+```js
+{
+  title: 'Glint3D',
+  text: 'Fast, lightweight 3D viewer and renderer.',
+  links: [{ label: 'GitHub', url: 'https://github.com/QuinnAho/Glint3D' }],
+}
+```
 
-### WebGL Fluid Simulation (`fluid-sim.js`)
-- Uses **fragment/vertex shaders** with GPU framebuffer techniques.
-- Derived from GPU fluid dynamics tutorials.
-- Can be customized by editing shader logic for new visual effects or performance tweaks.
+## Running it
 
-### Three.js Integration (`intro-cube.js`)
-- Creates an **interactive 3D cube** in the intro section.
-- Cube orientation is synchronized with page scrolling via:
-  - `window.setIntroCubeFace`
-  - `window.onIntroCubeSnap`
+There is nothing to install and no build step. You need Node 22 or newer for the two helper scripts.
 
-### Scroll & Page Coordination (`intro-pages.js`)
-- Handles **horizontal scrolling** of intro pages.
-- Keeps cube orientation and page index **in sync**.
-- Inline script in `index.html` enforces vertical scroll snapping between “hero” and “intro”.
+```
+node tools/serve.mjs    # open http://localhost:5173
+node tools/check.mjs    # clicks through the site in Chrome or Edge, screenshots go to check-output/
+```
 
-### Dynamic UI Features
-- **`dynamic-guide.js`** – Displays rotating motivational messages in the header, triggered by `IntersectionObserver`.
-- **`sheets.js`** – Handles modal-like detail overlays via delegated click and keyboard events.
+## How it fits together
 
----
+| File | What it does |
+| --- | --- |
+| `content.js` | All the text, links and section order |
+| `index.html` | The page frame |
+| `styles.css` | All styling, colors and sizes are at the top |
+| `scripts/main.js` | Starts everything and connects the parts |
+| `scripts/render.js` | Turns `content.js` into page elements |
+| `scripts/fluid-sim.js` | WebGL fluid simulation in the hero |
+| `scripts/intro-cube.js` | Three.js cube, one icon per page, drag it to turn pages |
+| `scripts/intro-pages.js` | The sideways pages, tabs and arrow keys |
+| `scripts/wheel.js` | One scroll gesture moves one screen or one page |
+| `scripts/sheets.js` | The detail sheets. Each has its own link, like `/#projects` |
+| `scripts/side-nav.js` | The menu button |
+| `scripts/dynamic-guide.js` | The messages in the header |
 
-## Suggested Next Steps / Learning
-- **WebGL & GPU Shaders** – Explore fragment/vertex shader programming to modify fluid visuals.
-- **Three.js & 3D Interaction** – Learn materials, lighting, and advanced controls for expanding cube functionality.
+If WebGL or the Three.js download fails, the cube and fluid step aside and the rest keeps working.
 
 ---
 

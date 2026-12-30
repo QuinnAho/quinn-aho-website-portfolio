@@ -1,51 +1,35 @@
-(() => {
-  function openSheetById(id) {
-    const sheet = document.getElementById(id);
-    if (!sheet) return;
-    sheet.classList.add('open');
-    sheet.setAttribute('aria-hidden', 'false');
-    document.documentElement.classList.add('sheet-open');
-  }
+// opens and closes the detail sheets. the address bar decides which one is open,
+// so any link to #projects works, links can be shared, and the back button closes a sheet
+import { sheetId } from './render.js';
 
-  function closeSheet(sheet) {
-    if (!sheet) return;
-    sheet.classList.remove('open');
-    sheet.setAttribute('aria-hidden', 'true');
-    if (!document.querySelector('.detail-sheet.open')) {
-      document.documentElement.classList.remove('sheet-open');
+export function startSheets(sections, { onOpen, onClose }) {
+  const sheetFor = section => document.getElementById(sheetId(section));
+
+  function followAddress() {
+    const wanted = sections.find(section => `#${section.id}` === location.hash);
+    for (const section of sections) {
+      if (section !== wanted && sheetFor(section).open) sheetFor(section).close();
+    }
+    if (wanted && !sheetFor(wanted).open) {
+      sheetFor(wanted).showModal();
+      sheetFor(wanted).querySelector('.sheet-body').scrollTop = 0;
+      onOpen(wanted);
     }
   }
 
-  window.openDetailSheet = openSheetById;
+  for (const section of sections) {
+    const sheet = sheetFor(section);
+    sheet.addEventListener('click', event => {
+      const emptySpace = event.target.matches('.sheet-body, .cards');
+      if (emptySpace || event.target.closest('.sheet-close')) sheet.close();
+    });
+    // esc closes a dialog by itself, so the clean up hangs off the close event
+    sheet.addEventListener('close', () => {
+      if (location.hash === `#${section.id}`) history.replaceState(null, '', location.pathname + location.search);
+      onClose(section);
+    });
+  }
 
-  // Delegate clicks: open with up arrow, close with down arrow or backdrop click
-  document.addEventListener('click', (e) => {
-    const openBtn = e.target.closest('.page-up-arrow');
-    if (openBtn) {
-      e.preventDefault();
-      openSheetById(openBtn.dataset.target);
-      return;
-    }
-
-    const closeBtn = e.target.closest('.sheet-close');
-    if (closeBtn) {
-      e.preventDefault();
-      closeSheet(closeBtn.closest('.detail-sheet'));
-      return;
-    }
-
-    // Click backdrop (outside .sheet-content) closes
-    const sheet = e.target.closest('.detail-sheet');
-    if (sheet && e.target === sheet) {
-      closeSheet(sheet);
-    }
-  });
-
-  // ESC to close
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      const open = document.querySelector('.detail-sheet.open');
-      if (open) closeSheet(open);
-    }
-  });
-})();
+  window.addEventListener('hashchange', followAddress);
+  followAddress();
+}

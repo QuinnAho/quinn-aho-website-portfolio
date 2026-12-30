@@ -1,38 +1,22 @@
-(() => {
-  const body = document.body;
-  const toggle = document.querySelector('.side-nav-toggle');
-  const arrow = document.querySelector('.side-nav-arrow');
-  const sideNav = document.querySelector('.side-nav');
-  let pinned = false;
+// the menu button. hovering the left edge also opens the menu, that part is css
+export function startSideNav() {
+  const nav = document.getElementById('side-nav');
+  const toggle = document.querySelector('.nav-toggle');
 
-  if (toggle) {
-    toggle.addEventListener('click', e => {
-      e.stopPropagation();
-      pinned = !pinned;
-      body.classList.toggle('side-nav-open', pinned);
-      toggle.setAttribute('aria-expanded', pinned);
-      toggle.innerHTML = pinned ? '\u2715' : '\u2630';
-      toggle.setAttribute('aria-label', pinned ? 'Close navigation' : 'Open navigation');
-      if (!pinned) body.classList.remove('side-nav-hover');
-    });
+  function setOpen(open) {
+    nav.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', open);
+    toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
   }
 
-  if (arrow && sideNav) {
-    arrow.addEventListener('mouseenter', () => {
-      if (!pinned) body.classList.add('side-nav-hover');
-    });
-
-    sideNav.addEventListener('mouseleave', () => {
-      if (!pinned) body.classList.remove('side-nav-hover');
-    });
-
-    document.addEventListener('mousemove', e => {
-      if (pinned) return;
-      if (sideNav.contains(e.target)) {
-        body.classList.add('side-nav-hover');
-      } else if (!arrow.contains(e.target)) {
-        body.classList.remove('side-nav-hover');
-      }
-    });
-  }
-})();
+  toggle.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
+  nav.addEventListener('click', event => {
+    if (event.target.closest('a')) setOpen(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') setOpen(false);
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!nav.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+  });
+}

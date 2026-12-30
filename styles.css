@@ -1,4 +1,4 @@
-/* order: settings, base, buttons, header, side menu, hero, intro (cube, pages, tabs, footer), sheets, cards */
+/* order: settings, base, buttons, header, side menu, hero, intro (lines, cube, pages, footer), sheets, cards */
 
 /* ---------- settings ---------- */
 :root {
@@ -317,7 +317,7 @@ a {
   60% { transform: translateY(-5px); }
 }
 
-/* ---------- intro: cube, pages, tabs, footer ---------- */
+/* ---------- intro: lines, cube, pages, footer ---------- */
 .intro {
   display: flex;
   flex-direction: column;
@@ -325,27 +325,44 @@ a {
   padding: calc(var(--header-height) + 1rem) 0 calc(0.75rem + env(safe-area-inset-bottom));
 }
 
-/* the white frame, drawn clockwise the first time you get here */
-@property --drawn {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
-.intro::before {
-  content: '';
+/* the straight lines round the screen: top, then right, then left, drawn the first time you get here */
+.frame-line {
   position: absolute;
-  inset: calc(var(--header-height) + 10px) 10px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  top: 0;
+  z-index: 30; /* over the header, so they run round the very edge of the screen */
+  background: var(--text);
   pointer-events: none;
-  -webkit-mask: conic-gradient(#000 var(--drawn), transparent 0);
-  mask: conic-gradient(#000 var(--drawn), transparent 0);
-  transition: --drawn 2.5s ease-in-out;
+  transition: scale 1s ease-out;
 }
 
-.intro.seen::before {
-  --drawn: 360deg;
+.frame-line-top {
+  left: 0;
+  width: 100%;
+  height: 2px;
+  scale: 0 1;
+  transform-origin: left;
+}
+
+.frame-line-right,
+.frame-line-left {
+  width: 2px;
+  height: 100%;
+  scale: 1 0;
+  transform-origin: top;
+}
+
+.frame-line-right {
+  right: 0;
+  transition-delay: 1s;
+}
+
+.frame-line-left {
+  left: 0;
+  transition-delay: 3s; /* the pause is where a bottom line would draw */
+}
+
+.intro.seen .frame-line {
+  scale: 1;
 }
 
 #intro-cube {
@@ -379,7 +396,7 @@ a {
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   overscroll-behavior-x: contain;
-  scrollbar-width: none; /* the tabs show where you are */
+  scrollbar-width: none; /* the cube shows which page you're on */
 }
 
 .pager::-webkit-scrollbar {
@@ -438,44 +455,6 @@ a {
   text-wrap: balance;
 }
 
-.pager-tabs {
-  max-width: calc(100% - 2 * var(--gutter));
-  display: flex;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tab {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0 0.9rem;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 0.85rem;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: color var(--quick);
-}
-
-.tab:is(:hover, [aria-current='true']) {
-  color: var(--text);
-}
-
-.tab:focus-visible {
-  outline-offset: -4px;
-}
-
-.tab-icon {
-  width: 18px;
-  height: 18px;
-  background: currentColor;
-  -webkit-mask: var(--icon) center / contain no-repeat;
-  mask: var(--icon) center / contain no-repeat;
-}
-
 .site-footer {
   max-width: calc(100% - 2 * var(--gutter));
   padding: 0.5rem 0;
@@ -497,7 +476,8 @@ a {
   height: 100%;
   max-width: none;
   max-height: none;
-  border: 0;
+  border: 2px solid var(--text); /* the same lines as round the intro */
+  border-bottom: 0;
   background: var(--surface);
   color: var(--text);
   overflow: hidden;
@@ -641,20 +621,6 @@ a {
 
   .side-nav-handle {
     display: none;
-  }
-
-  /* icons only, the name stays for screen readers */
-  .tab-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .tab-icon {
-    width: 22px;
-    height: 22px;
   }
 }
 

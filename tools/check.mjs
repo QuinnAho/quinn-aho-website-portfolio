@@ -24,11 +24,33 @@ const atIntro = `Math.abs(document.getElementById('intro').getBoundingClientRect
 const atHero = `scrollY < 2`;
 const boxOf = selector => `(() => { const b = document.querySelector('${selector}').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`;
 
+// how much of each straight line is drawn, 0 to 1, in the order top, right, left
+const linesDrawn = `(() => {
+  const intro = document.getElementById('intro');
+  return ['top', 'right', 'left'].map(side => {
+    const box = document.querySelector('.frame-line-' + side).getBoundingClientRect();
+    return side === 'top' ? box.width / intro.offsetWidth : box.height / intro.offsetHeight;
+  });
+})()`;
+const allLinesDrawn = `${linesDrawn}.every(drawn => drawn > 0.99)`;
+
+// each line should be 2px thick, flat against its screen edge, and as long as that edge
+const lineProblems = `(() => {
+  const screenWidth = document.documentElement.clientWidth;
+  const introHeight = document.getElementById('intro').offsetHeight;
+  const wanted = { top: [0, 0, screenWidth, 2], right: [screenWidth - 2, 0, 2, introHeight], left: [0, 0, 2, introHeight] };
+  return Object.entries(wanted).flatMap(([side, box]) => {
+    const { left, top, width, height } = document.querySelector('.frame-line-' + side).getBoundingClientRect();
+    const got = [left, top, width, height].map(Math.round);
+    return String(got) === String(box) ? [] : [side + ' line is at ' + got + ', wanted ' + box];
+  });
+})()`;
+
 // anything wider than the screen, cut off, or overlapping between the parts of the intro screen
 const layoutProblems = `(() => {
   const problems = [];
   if (document.documentElement.scrollWidth > innerWidth) problems.push('page scrolls sideways');
-  const parts = ['#intro-cube', '.page.active', '.pager-tabs', '.site-footer'].map(s => [s, document.querySelector(s)]).filter(([, e]) => e.offsetParent);
+  const parts = ['#intro-cube', '.page.active', '.site-footer'].map(s => [s, document.querySelector(s)]).filter(([, e]) => e.offsetParent);
   const boxes = parts.map(([s, e]) => [s, e.getBoundingClientRect()]);
   boxes.forEach(([s, b], i) => {
     if (b.left < -1 || b.right > innerWidth + 1) problems.push(s + ' is wider than the screen');
@@ -47,7 +69,7 @@ async function goToIntro(page) {
 }
 
 const scenarios = {
-  async 'keys and tabs'(open) {
+  async 'arrow keys'(open) {
     const page = await open();
     expect('hero shows first', await page.waitFor(atHero));
     expect('fluid is drawing', await page.waitFor(`document.getElementById('fluid').width === innerWidth || document.getElementById('fluid').width > 1000`));
@@ -64,12 +86,9 @@ const scenarios = {
       await sleep(700); // lets the cube finish turning for the picture
       await page.screenshot(`${OUTPUT}desktop-page-${i}.png`);
     }
-    await page.press('ArrowLeft');
-    expect('left arrow goes back', await page.waitFor(`${activeTitle} === ${JSON.stringify(pageTitles.at(-2))}`));
-    await page.run(`document.querySelectorAll('.tab')[0].click()`);
-    expect('tabs change page', await page.waitFor(`${activeTitle} === ${JSON.stringify(home.title)} && ${settled}`));
-    same('current tab is marked', await page.run(`[...document.querySelectorAll('.tab')].findIndex(t => t.getAttribute('aria-current') === 'true')`), 0);
-    await sleep(2200);
+    for (let i = 1; i < pageTitles.length; i++) await page.press('ArrowLeft');
+    expect('quick left presses add up, back to the first page', await page.waitFor(`${activeTitle} === ${JSON.stringify(home.title)} && ${settled}`));
+    await page.waitFor(allLinesDrawn);
     same('desktop layout', await page.run(layoutProblems), []);
     await page.screenshot(`${OUTPUT}desktop-page-0.png`);
     expect('footer is on screen', await page.run(`document.querySelector('.site-footer').getBoundingClientRect().bottom <= innerHeight + 1`));
@@ -98,6 +117,20 @@ const scenarios = {
     expect('down arrow reaches the intro', await page.waitFor(atIntro));
     await page.press('ArrowUp');
     expect('up arrow returns to the hero', await page.waitFor(atHero));
+    return page;
+  },
+
+  async 'lines'(open) {
+    const page = await open();
+    same('no lines before you get there', await page.run(linesDrawn), [0, 0, 0]);
+    await goToIntro(page);
+    expect('the top line draws first', await page.waitFor(`(([top, , left]) => top > 0.99 && left === 0)(${linesDrawn})`));
+    expect('then the right one, before the left', await page.waitFor(`(([, right, left]) => right > 0.99 && left === 0)(${linesDrawn})`));
+    expect('then the left one', await page.waitFor(allLinesDrawn));
+    same('lines sit on the screen edges', await page.run(lineProblems), []);
+    await page.run(`location.hash = '${sections[0].id}'`);
+    await page.waitFor(`document.getElementById('${sections[0].id}-sheet').open`);
+    same('an open sheet keeps the lines round it', await page.run(`getComputedStyle(document.getElementById('${sections[0].id}-sheet')).borderWidth`), '2px 2px 0px');
     return page;
   },
 
@@ -181,7 +214,7 @@ const scenarios = {
     await page.screenshot(`${OUTPUT}phone-hero.png`);
     await page.swipe(195, 650, 0, -500);
     expect('swiping up on the fluid scrolls the page', await page.waitFor(atIntro));
-    await sleep(2600);
+    await page.waitFor(allLinesDrawn);
     same('phone layout', await page.run(layoutProblems), []);
     await page.screenshot(`${OUTPUT}phone-intro.png`);
     const pager = await page.run(boxOf('.pager'));
@@ -222,7 +255,7 @@ const otherSizes = {
 };
 for (const [name, size] of Object.entries(otherSizes)) {
   scenarios[`size ${name}`] = async open => {
-    const page = await open('/', size);
+    const page = await open('/', { ...size, reducedMotion: true });
     await page.waitFor(cubeReady);
     await page.run(`document.getElementById('intro').scrollIntoView({ behavior: 'instant' })`);
     const problems = [];
@@ -232,7 +265,8 @@ for (const [name, size] of Object.entries(otherSizes)) {
       problems.push(...await page.run(layoutProblems));
     }
     same(`${name} layout`, problems, []);
-    await sleep(600);
+    expect(`${name} shows its lines at once with motion turned off`, await page.waitFor(allLinesDrawn, 1500));
+    await sleep(300);
     await page.screenshot(`${OUTPUT}size-${name.replaceAll(' ', '-')}.png`);
     return page;
   };

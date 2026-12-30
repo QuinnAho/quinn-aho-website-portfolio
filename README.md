@@ -11,7 +11,7 @@ modern presentation of work and skills.
 
 ## Editing the site
 
-All the text lives in **`content.js`**. The menu, cube, pages, tabs and sheets build themselves from it.
+All the text lives in **`content.js`**. The menu, cube, pages and sheets build themselves from it.
 
 - **Add a project, job or skill group:** copy a card in `content.js` and change it. Every field but `title` is optional.
 - **Remove one:** delete its card.
@@ -46,7 +46,7 @@ node tools/check.mjs    # clicks through the site in Chrome or Edge, screenshots
 | `scripts/render.js` | Turns `content.js` into page elements |
 | `scripts/fluid-sim.js` | WebGL fluid simulation in the hero |
 | `scripts/intro-cube.js` | Three.js cube, one icon per page, drag it to turn pages |
-| `scripts/intro-pages.js` | The sideways pages, tabs and arrow keys |
+| `scripts/intro-pages.js` | The sideways pages and arrow keys |
 | `scripts/wheel.js` | One scroll gesture moves one screen or one page |
 | `scripts/sheets.js` | The detail sheets. Each has its own link, like `/#projects` |
 | `scripts/side-nav.js` | The menu button |

@@ -32,8 +32,10 @@ export function startGuide(box, { welcome, idle, reminders }) {
     skipWait();
   }
 
-  for (const { after, unless, text } of reminders) {
-    setTimeout(() => { if (!done.has(unless)) waiting.push(text); }, after * 1000);
+  for (const { after, when, unless, text } of reminders) {
+    setTimeout(() => {
+      if ((!when || done.has(when)) && !done.has(unless)) waiting.push(text);
+    }, after * 1000);
   }
 
   return {

@@ -17,8 +17,14 @@ startSideNav();
 const guide = startGuide(document.getElementById('guide'), messages);
 
 const pageArea = document.getElementById('pager');
-const pager = startPager(pageArea, document.getElementById('pager-tabs'), intro);
+const pager = startPager(pageArea, intro);
 startWheel(hero, intro, pageArea, pager);
+
+let showOnCube = () => {}; // filled in once the cube has loaded
+pager.onChange = page => {
+  showOnCube(page);
+  if (page > 0) guide.did('paged');
+};
 
 startSheets(sections, {
   onOpen(section) {
@@ -35,7 +41,7 @@ startSheets(sections, {
 startCube(document.getElementById('intro-cube'), [home.icon, ...sections.map(section => section.icon)], pager.goTo)
   .then(cube => {
     cube.show(pager.current);
-    pager.onChange = cube.show;
+    showOnCube = cube.show;
   })
   .catch(error => {
     console.warn('cube skipped:', error);

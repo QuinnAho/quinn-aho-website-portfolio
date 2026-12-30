@@ -57,17 +57,10 @@ function renderSectionPage(section) {
   );
 }
 
-function renderTab({ title, icon }) {
-  const picture = element('span', { className: 'tab-icon' });
-  picture.style.setProperty('--icon', `url("${new URL(icon, document.baseURI)}")`);
-  return element('button', { className: 'tab', type: 'button' }, picture, element('span', { className: 'tab-label' }, title));
-}
-
 export function renderSite(home, sections) {
   document.querySelector('.side-nav-links').append(
     ...sections.map(section => element('li', {}, element('a', { href: `#${section.id}` }, section.title))),
   );
   document.getElementById('pager').append(renderHomePage(home), ...sections.map(renderSectionPage));
-  document.getElementById('pager-tabs').append(...[{ title: 'Home', icon: home.icon }, ...sections].map(renderTab));
   document.getElementById('sheets').append(...sections.map(renderSheet));
 }

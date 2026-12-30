@@ -4,7 +4,7 @@
 //   { title, subtitle, meta: ['date', 'place'], text, bullets: ['...'], links: [{ label, url }] }
 //
 // to add, remove or reorder a whole section, do the same with an entry in `sections`.
-// the menu, cube, tabs and sheets all follow this order.
+// the menu, cube, pages and sheets all follow this order.
 //   layout 'grid' puts cards side by side, 'stack' puts them full width under each other
 
 export const home = {
@@ -252,9 +252,10 @@ export const guide = {
   onOpenSection: 'diving deeper... nice',
   onCloseSection: 'back to browsing',
   onPaint: { 3: 'nice, the fluid sim is pretty mesmerizing', 10: "you're getting the hang of it" }, // clicks on the fluid
-  // shown once, this many seconds in, if the visitor hasn't done it yet
+  // shown once, this many seconds in, unless the visitor already did it. `when` holds it back until they've done that first
   reminders: [
     { after: 8, unless: 'explored', text: 'scroll down to explore my work' },
+    { after: 15, when: 'explored', unless: 'paged', text: 'try scrolling horizontally through the pages' },
     { after: 25, unless: 'opened', text: 'open a section to see more details' },
     { after: 40, unless: 'contacted', text: "like what you see? let's connect!" },
   ],

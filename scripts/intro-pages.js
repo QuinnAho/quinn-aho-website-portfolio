@@ -1,7 +1,6 @@
-// the sideways pages under the cube. tabs, arrow keys, the wheel and the cube all turn pages through here
-export function startPager(scroller, tabBar, screen) {
+// the sideways pages under the cube. arrow keys, the wheel and the cube all turn pages through here
+export function startPager(scroller, screen) {
   const pages = [...scroller.children];
-  const tabs = [...tabBar.children];
   let headingTo = null; // the page a turn is still on its way to
 
   const pager = {
@@ -26,13 +25,11 @@ export function startPager(scroller, tabBar, screen) {
     scroller.dataset.direction = index > pager.current ? 'right' : 'left'; // the title underline wipes this way
     pager.current = index;
     pages.forEach((page, i) => page.classList.toggle('active', i === index));
-    tabs.forEach((tab, i) => tab.setAttribute('aria-current', i === index));
     pager.onChange(index);
   }
 
   scroller.addEventListener('scroll', () => setCurrent(Math.round(scroller.scrollLeft / scroller.clientWidth)), { passive: true });
   scroller.addEventListener('touchstart', () => { headingTo = null; }, { passive: true }); // a finger takes over
-  tabs.forEach((tab, i) => tab.addEventListener('click', () => pager.goTo(i)));
 
   // a width change (window size, or the scrollbar hiding behind a sheet) would leave us between pages
   new ResizeObserver(() => {

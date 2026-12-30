@@ -1,5 +1,5 @@
-// the 3d cube: each page gets a face with its icon, and dragging the cube turns the pages.
-// three.js is loaded by name, index.html says where it comes from
+// the 3d cube: each page gets a face with its icon, and dragging the cube turns the pages
+const THREE_URL = 'https://unpkg.com/three@0.158.0/build/three.module.min.js';
 
 // faces in page order, each next to the one before it so turning a page turns the cube once.
 // material is the slot three.js gives that side of a box
@@ -15,20 +15,20 @@ const TURN_SPEED = 8;
 const DRAG_SPEED = 0.01;
 const ICON_PIXELS = 512;
 
-// the look: dark polished metal with rounded edges
+// the look: dark polished metal with sharp edges, sitting close to the black of the page
 const CUBE_SIZE = 1.8;
-const EDGE_RADIUS = 0.14;
 const METAL = { color: 0x8e9299, metalness: 1, roughness: 0.22 };
 
 // metal only looks like metal when it has something to reflect, so the cube sits in an unseen dark studio.
-// each light is a glowing panel: where it is, how big, how bright. the cube is in the middle and you look at it from +z
-const STUDIO_GLOW = 0.02; // the dim walls, so the cube never goes fully black
+// each light is a glowing panel: where it is, how big, how bright. the cube is in the middle and you look at it from +z.
+// lower numbers sink the cube further into the page
+const STUDIO_GLOW = 0.004; // the dim walls, so the cube never goes fully black
 const STUDIO_LIGHTS = [
-  { at: [-2, 2, 10], size: [2.8, 2.8, 0.1], brightness: 1.3 }, // soft panel over your left shoulder: the sheen on the face
-  { at: [-10, 0, 3], size: [0.1, 12, 1.2], brightness: 3.5 },  // tall strips left and right: the bright edges,
-  { at: [10, 0, 3], size: [0.1, 12, 1.2], brightness: 3.5 },   // and the streak that crosses a face as it turns
-  { at: [0, 10, 2], size: [12, 0.1, 1.2], brightness: 3.5 },   // strip overhead
-  { at: [0, -10, 3], size: [12, 0.1, 4], brightness: 0.35 },   // faint glow off the floor
+  { at: [-3, 3, 10], size: [2.8, 2.8, 0.1], brightness: 0.8 }, // soft panel over your left shoulder: the glow in the top corner
+  { at: [-10, 0, 3], size: [0.1, 12, 1.2], brightness: 1.3 },  // tall strips left and right: the streak
+  { at: [10, 0, 3], size: [0.1, 12, 1.2], brightness: 1.3 },   // that crosses a face as it turns
+  { at: [0, 10, 2], size: [12, 0.1, 1.2], brightness: 1.3 },   // strip overhead: the same when it turns up or down
+  { at: [0, -10, 3], size: [12, 0.1, 4], brightness: 0.2 },    // faint glow off the floor
 ];
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -66,10 +66,7 @@ function buildReflections(THREE, renderer) {
 }
 
 export async function startCube(canvas, icons, onPick) {
-  const [THREE, { RoundedBoxGeometry }] = await Promise.all([
-    import('three'),
-    import('three/addons/geometries/RoundedBoxGeometry.js'),
-  ]);
+  const THREE = await import(THREE_URL);
   const textures = await Promise.all(icons.map(url => loadIcon(THREE, url)));
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -80,7 +77,7 @@ export async function startCube(canvas, icons, onPick) {
   scene.environment = buildReflections(THREE, renderer);
 
   const materials = FACES.map(() => new THREE.MeshStandardMaterial(METAL));
-  const cube = new THREE.Mesh(new RoundedBoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE, 6, EDGE_RADIUS), materials);
+  const cube = new THREE.Mesh(new THREE.BoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE), materials);
   scene.add(cube);
 
   const faceTurns = FACES.map(({ turn }) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn, 0)));

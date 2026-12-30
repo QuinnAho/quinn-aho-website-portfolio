@@ -20,6 +20,8 @@ const pageTitles = [home.title, ...sections.map(section => section.title)];
 const activeTitle = `document.querySelector('.page.active .page-title')?.textContent`;
 const settled = `(() => { const p = document.getElementById('pager'); return Math.abs(p.scrollLeft % p.clientWidth) < 2; })()`;
 const cubeReady = `document.getElementById('intro-cube').width > 300 || document.querySelector('.no-cube')`;
+// the 3d library is a big download from another site, so it gets longer than the usual wait
+const waitForCube = page => page.waitFor(cubeReady, 20000);
 const atIntro = `Math.abs(document.getElementById('intro').getBoundingClientRect().top) < 2`;
 const atHero = `scrollY < 2`;
 const boxOf = selector => `(() => { const b = document.querySelector('${selector}').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`;
@@ -34,6 +36,17 @@ const linesDrawn = `(() => {
 })()`;
 // drawn, and finished moving: measuring a line in its last few frames gave a false fail once
 const allLinesDrawn = `${linesDrawn}.every(drawn => drawn > 0.99) && !document.getAnimations().some(animation => animation.effect.target.matches?.('.frame-line'))`;
+
+// a sheet has finished sliding up and drawing the lines over its cards
+const sheetIsStill = id => `(() => { const sheet = document.getElementById('${id}-sheet'); return sheet.open && !sheet.getAnimations({ subtree: true }).length; })()`;
+// how many cards have no line over them, or one that stops short
+const cardsMissingALine = id => `[...document.querySelectorAll('#${id}-sheet .card')].filter(card => {
+  const line = getComputedStyle(card, '::before');
+  return line.scale !== 'none' || !(parseFloat(line.width) >= card.clientWidth - 1);
+}).length`;
+// a section of full width cards with text on both sides, and a way to compare where the two sides ended up
+const wideCards = sections.find(section => section.layout === 'stack' && section.cards.some(card => card.text || card.bullets || card.links));
+const headingAndBody = (id, test) => `(${test})(...['.card-heading', '.card-body'].map(part => document.querySelector('#${id}-sheet .card:has(.card-body) ' + part).getBoundingClientRect()))`;
 
 // each line should be 2px thick, flat against its screen edge, and as long as that edge
 const lineProblems = `(() => {
@@ -80,7 +93,7 @@ const scenarios = {
     await page.screenshot(`${OUTPUT}desktop-hero.png`);
     expect('scroll arrow goes to the intro', await goToIntro(page));
     same('window knows it scrolled', await page.run('scrollY > 0'), true);
-    expect('cube loaded', await page.waitFor(cubeReady) && !await page.run(`document.querySelector('.no-cube')`));
+    expect('cube loaded', await waitForCube(page) && !await page.run(`document.querySelector('.no-cube')`));
     for (let i = 1; i < pageTitles.length; i++) {
       await page.press('ArrowRight');
       expect(`right arrow reaches ${pageTitles[i]}`, await page.waitFor(`${activeTitle} === ${JSON.stringify(pageTitles[i])} && ${settled}`));
@@ -138,7 +151,7 @@ const scenarios = {
   async 'cube'(open) {
     const page = await open();
     await goToIntro(page);
-    await page.waitFor(cubeReady);
+    await waitForCube(page);
     await sleep(500);
     const { x, y } = await page.run(boxOf('#intro-cube'));
     // half a pi of drag is one face, and dragging left brings in the right hand face, which is page 1
@@ -161,7 +174,8 @@ const scenarios = {
       expect(`${section.title} opens`, await page.waitFor(`document.getElementById('${section.id}-sheet').open`));
       same(`${section.title} has every card`, await page.run(`document.querySelectorAll('#${section.id}-sheet .card').length`), section.cards.length);
       expect(`${section.title} takes the focus`, await page.run(`document.activeElement.closest('dialog')?.id === '${section.id}-sheet'`));
-      await sleep(500);
+      expect(`${section.title} draws its lines`, await page.waitFor(sheetIsStill(section.id)));
+      same(`${section.title} has a full line over every card`, await page.run(cardsMissingALine(section.id)), 0);
       same(`${section.title} fits the width`, await page.run(`(() => { const b = document.querySelector('#${section.id}-sheet .sheet-body'); return b.scrollWidth <= b.clientWidth; })()`), true);
       await page.screenshot(`${OUTPUT}desktop-sheet-${section.id}.png`);
       const before = await page.run(activeTitle);
@@ -169,6 +183,7 @@ const scenarios = {
       await sleep(150);
       same(`arrow keys ignored while ${section.title} is open`, await page.run(activeTitle), before);
       // a different way out each time
+      if (section === wideCards) expect('wide cards put the heading beside the rest on a desktop', await page.run(headingAndBody(section.id, '(heading, body) => heading.right <= body.left')));
       if (i % 3 === 0) await page.press('Escape');
       if (i % 3 === 1) await page.run(`document.querySelector('#${section.id}-sheet .sheet-close').click()`);
       if (i % 3 === 2) await page.run('history.back()');
@@ -210,7 +225,7 @@ const scenarios = {
 
   async 'phone'(open) {
     const page = await open('/', PHONE);
-    await page.waitFor(cubeReady);
+    await waitForCube(page);
     await sleep(500);
     await page.screenshot(`${OUTPUT}phone-hero.png`);
     await page.swipe(195, 650, 0, -500);
@@ -222,12 +237,20 @@ const scenarios = {
     await page.swipe(pager.x + 120, pager.y, -260, 0);
     expect('swiping sideways turns the page', await page.waitFor(`${activeTitle} === ${JSON.stringify(pageTitles[1])} && ${settled}`));
     await page.run(`location.hash = 'projects'`);
-    await page.waitFor(`document.getElementById('projects-sheet')?.open`);
-    await sleep(500);
+    await page.waitFor(sheetIsStill('projects'));
     await page.screenshot(`${OUTPUT}phone-projects.png`);
     expect('project links show without hover', await page.run(`document.querySelector('#projects-sheet .card-links a').checkVisibility({ opacityProperty: true })`));
+    same('links too small to tap', await page.run(`[...document.querySelectorAll('#projects-sheet .card-link')].filter(link => link.offsetHeight < 44).length`), 0);
     await page.run(`document.querySelector('#projects-sheet .sheet-close').click()`);
     await sleep(500);
+    if (wideCards) {
+      await page.run(`location.hash = '${wideCards.id}'`);
+      await page.waitFor(sheetIsStill(wideCards.id));
+      expect('wide cards fold into one column on a phone', await page.run(headingAndBody(wideCards.id, '(heading, body) => body.top >= heading.bottom')));
+      await page.screenshot(`${OUTPUT}phone-${wideCards.id}.png`);
+      await page.press('Escape');
+      await sleep(500);
+    }
     await page.run(`document.querySelector('.nav-toggle').click()`);
     await sleep(500);
     await page.screenshot(`${OUTPUT}phone-menu.png`);
@@ -257,7 +280,7 @@ const otherSizes = {
 for (const [name, size] of Object.entries(otherSizes)) {
   scenarios[`size ${name}`] = async open => {
     const page = await open('/', { ...size, reducedMotion: true });
-    await page.waitFor(cubeReady);
+    await waitForCube(page);
     await page.run(`document.getElementById('intro').scrollIntoView({ behavior: 'instant' })`);
     const problems = [];
     for (let i = 0; i < pageTitles.length; i++) {
@@ -292,7 +315,12 @@ await Promise.all(Array.from({ length: BROWSERS_AT_ONCE }, async () => {
     const [name, scenario] = next;
     const browser = await launchBrowser();
     try {
-      const page = await scenario((path = '/', options) => browser.openPage(site.url + path, options));
+      // script builds the page, and a slow font download can hold that back for seconds, so wait for it before poking anything
+      const page = await scenario(async (path = '/', options) => {
+        const opened = await browser.openPage(site.url + path, options);
+        await opened.waitFor(`document.querySelector('.page')`, 30000);
+        return opened;
+      });
       same(`no errors during "${name}"`, page.problems, []);
     } catch (error) {
       expect(`"${name}" ran to the end`, false, error.stack);

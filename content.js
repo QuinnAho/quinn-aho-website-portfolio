@@ -6,6 +6,7 @@
 // to add, remove or reorder a whole section, do the same with an entry in `sections`.
 // the menu, cube, pages and sheets all follow this order.
 //   layout 'grid' puts cards side by side, 'stack' puts them full width under each other
+//   a card with nothing but links, like contact, shows them big
 
 export const home = {
   title: 'Quinn Aho',

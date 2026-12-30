@@ -12,17 +12,23 @@ export const sheetId = section => `${section.id}-sheet`;
 
 function renderLink({ label, url }) {
   const opensNewTab = url.startsWith('http');
-  return element('a', { className: 'button button-small', href: url, ...(opensNewTab && { target: '_blank', rel: 'noopener' }) }, label);
+  return element('a', { className: 'card-link', href: url, ...(opensNewTab && { target: '_blank', rel: 'noopener' }) }, label);
 }
 
-function renderCard({ title, subtitle, meta, text, bullets, links }) {
-  return element('article', { className: 'card' },
-    element('h3', {}, title),
-    subtitle && element('p', { className: 'card-subtitle' }, subtitle),
-    meta && element('p', { className: 'card-meta' }, meta.map(item => element('span', {}, item))),
-    text && element('p', {}, text),
-    bullets && element('ul', {}, bullets.map(item => element('li', {}, item))),
-    links && element('div', { className: 'card-links' }, links.map(renderLink)),
+// order is the card's place in its sheet, the styles use it to draw the lines in one after another
+function renderCard({ title, subtitle, meta, text, bullets, links }, order) {
+  const hasBody = text || bullets || links;
+  return element('article', { className: 'card', style: `--order: ${order}` },
+    element('header', { className: 'card-heading' },
+      element('h3', {}, title),
+      subtitle && element('p', {}, subtitle),
+      meta && element('p', { className: 'card-meta' }, meta.map(item => element('span', {}, item))),
+    ),
+    hasBody && element('div', { className: 'card-body' },
+      text && element('p', {}, text),
+      bullets && element('ul', {}, bullets.map(item => element('li', {}, item))),
+      links && element('div', { className: 'card-links' }, links.map(renderLink)),
+    ),
   );
 }
 
@@ -31,7 +37,7 @@ function renderSheet(section) {
   const sheet = element('dialog', { className: 'sheet', id: sheetId(section) },
     element('header', { className: 'sheet-header' },
       element('h2', { id: titleId }, section.title),
-      element('button', { className: 'sheet-close', type: 'button', ariaLabel: `Close ${section.title}` }, '\u2715'),
+      element('button', { className: 'sheet-close', type: 'button', ariaLabel: `Close ${section.title}` }),
     ),
     element('div', { className: 'sheet-body' },
       element('div', { className: `cards cards-${section.layout}` }, section.cards.map(renderCard)),

@@ -11,7 +11,6 @@ const FACES = [
   { material: 2, normal: [0, 1, 0], turn: [Math.PI / 2, 0] },   // top
   { material: 3, normal: [0, -1, 0], turn: [-Math.PI / 2, 0] }, // bottom
 ];
-const REST_TILT = [0.22, -0.32]; // a slight angle so it reads as a cube and not a square
 const TURN_SPEED = 8;
 const DRAG_SPEED = 0.01;
 const ICON_PIXELS = 512;
@@ -49,10 +48,7 @@ export async function startCube(canvas, icons, onPick) {
     new THREE.Mesh(box.clone().scale(1.002, 1.002, 1.002), iconMaterials),
     new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })),
   );
-  const tilt = new THREE.Group();
-  tilt.rotation.set(...REST_TILT, 0);
-  tilt.add(cube);
-  scene.add(tilt);
+  scene.add(cube);
 
   const faceTurns = FACES.map(({ turn }) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn, 0)));
   const target = new THREE.Quaternion();

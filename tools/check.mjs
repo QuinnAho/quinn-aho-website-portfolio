@@ -32,7 +32,8 @@ const linesDrawn = `(() => {
     return side === 'top' ? box.width / intro.offsetWidth : box.height / intro.offsetHeight;
   });
 })()`;
-const allLinesDrawn = `${linesDrawn}.every(drawn => drawn > 0.99)`;
+// drawn, and finished moving: measuring a line in its last few frames gave a false fail once
+const allLinesDrawn = `${linesDrawn}.every(drawn => drawn > 0.99) && !document.getAnimations().some(animation => animation.effect.target.matches?.('.frame-line'))`;
 
 // each line should be 2px thick, flat against its screen edge, and as long as that edge
 const lineProblems = `(() => {

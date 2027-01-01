@@ -14,6 +14,8 @@ modern presentation of work and skills.
 All the text lives in **`content.js`**. The menu, cube, pages and sheets build themselves from it.
 
 - **Add a project, job or skill group:** copy a card in `content.js` and change it. Every field but `title` is optional.
+- **Give a card a picture or clip:** `media: { src, alt }`, plus a `poster` for a clip. 4:3 fits the frame.
+- **Give a card a logo:** `logo: 'media/logos/x.svg'`. It is drawn small and white, whatever its own colours.
 - **Remove one:** delete its card.
 - **Add, remove or reorder a section:** do the same with an entry in `sections`.
 - **Change the header messages:** edit `guide` at the bottom.
@@ -51,6 +53,7 @@ node tools/check.mjs    # clicks through the site in Chrome or Edge, screenshots
 | `scripts/sheets.js` | The detail sheets. Each has its own link, like `/#projects` |
 | `scripts/side-nav.js` | The menu button |
 | `scripts/dynamic-guide.js` | The messages in the header |
+| `dog/` | The dog animation page at `/dog/`, with its own styles and script. `data.js` and the clips in `media/dog/` are made by a script from the game's recordings |
 
 If WebGL or the Three.js download fails, the cube and fluid step aside and the rest keeps working.
 

@@ -1,0 +1,278 @@
+/* the dog page. colours, sizes, cards and links come from ../styles.css */
+
+:root {
+  --before: #8a8a93;
+  --after: var(--text);
+}
+
+.dog-header {
+  grid-template-columns: 1fr;
+  padding: 0 var(--gutter);
+}
+
+.dog-header .card-link::after {
+  display: none; /* the arrow in the text already points back */
+}
+
+.dog-main {
+  max-width: calc(var(--content-width) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: calc(var(--header-height) + 3rem) var(--gutter) 3rem;
+  display: grid;
+  gap: 6rem;
+}
+
+.dog-main section {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.dog-main h1,
+.dog-main h2 {
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dog-main h1 {
+  font-size: clamp(1.8rem, 5vw, 3rem);
+}
+
+.dog-main h2 {
+  font-size: clamp(1.5rem, 4vw, 2.1rem);
+}
+
+.lead {
+  max-width: 62ch;
+  color: var(--text-soft);
+}
+
+.framed {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--line-strong);
+}
+
+/* the first film runs the width of the page, with the empty sky cut off */
+.wide {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: bottom;
+}
+
+.tiles,
+.rule {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 2rem 1rem;
+}
+
+figcaption,
+.note {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+figcaption {
+  padding-top: 0.6rem;
+}
+
+.note {
+  max-width: 78ch;
+}
+
+.note b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ---------- one rule: before and after, over the graph and the joints ---------- */
+.rule {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.rule figure {
+  display: flex;
+  flex-direction: column;
+}
+
+.rule h3 {
+  padding-bottom: 0.6rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* before is grey and after is white, in the graph and in the joints */
+.key {
+  display: inline-block;
+  width: 18px;
+  margin-right: 0.6em;
+  vertical-align: middle;
+  border-top: 2px solid var(--after);
+}
+
+.key.before {
+  border-color: var(--before);
+}
+
+.joints {
+  aspect-ratio: 2 / 1;
+}
+
+/* both takes come out of this one film, so it is never seen itself */
+#film {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#chart {
+  flex: 1;
+  min-height: 220px;
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+#chart text {
+  font-size: 12px;
+  stroke: none;
+  fill: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+#chart .grid {
+  stroke: var(--line);
+}
+
+#chart .band {
+  fill: rgb(255 255 255 / 0.14);
+}
+
+#chart .before {
+  stroke: var(--before);
+  fill: var(--before);
+}
+
+#chart .after {
+  stroke: var(--after);
+  fill: var(--after);
+}
+
+#chart .series {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* a ring of the background keeps a dot readable where a line runs under it */
+#chart .dot {
+  stroke: var(--background);
+  stroke-width: 2;
+}
+
+#chart circle.landing {
+  fill: var(--background);
+  stroke-width: 2;
+}
+
+#chart .head {
+  stroke: var(--line-strong);
+}
+
+.controls {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+}
+
+#play {
+  flex: none;
+  min-width: 3.5rem;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* ---------- how it's built: five steps, each a small drawing and a line ---------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 2rem 1.5rem;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line-strong);
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: '0' counter(step);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.steps h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.steps p {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.glyph {
+  width: 96px;
+  height: 56px;
+  margin: 0.25rem 0 0.5rem;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph .dim {
+  stroke: var(--text-dim);
+}
+
+.glyph .wedge {
+  fill: rgb(255 255 255 / 0.14);
+  stroke: none;
+}
+
+.dog-footer {
+  margin: 0 auto;
+  padding-bottom: 2rem;
+}
+
+/* on a phone before and after stay side by side, the graph and the joints run the full width */
+@media (max-width: 760px) {
+  .rule .full {
+    grid-column: 1 / -1;
+  }
+}

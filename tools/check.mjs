@@ -4,6 +4,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { home, sections } from '../content.js';
+import dog from '../dog/data.js';
 import { launchBrowser, sleep } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
@@ -26,6 +27,19 @@ const atIntro = `Math.abs(document.getElementById('intro').getBoundingClientRect
 const atHero = `scrollY < 2`;
 const boxOf = selector => `(() => { const b = document.querySelector('${selector}').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`;
 
+// a picture of one part of the page. a clip is measured from the top of the page, not of the screen
+const lookAt = async (page, clip) => (await page.call('Page.captureScreenshot', { clip: { ...clip, scale: 1 } })).data;
+// whether hiding something changes that picture, which tells which canvas a thing is drawn on
+async function vanishesWith(page, selector, clip) {
+  const shown = await lookAt(page, clip);
+  await page.run(`document.querySelector('${selector}').style.visibility = 'hidden'`);
+  const hidden = await lookAt(page, clip);
+  await page.run(`document.querySelector('${selector}').style.visibility = ''`);
+  return shown !== hidden;
+}
+// the middle of the cube's front face, where only the cube and whatever lights it can change the picture
+const cubeFace = `(({ left, top, width, height }) => ({ x: left + width * 0.22, y: top + scrollY + height * 0.22, width: width * 0.56, height: height * 0.56 }))(document.getElementById('intro-cube').getBoundingClientRect())`;
+
 // how much of each straight line is drawn, 0 to 1, in the order top, right, left
 const linesDrawn = `(() => {
   const intro = document.getElementById('intro');
@@ -44,9 +58,20 @@ const cardsMissingALine = id => `[...document.querySelectorAll('#${id}-sheet .ca
   const line = getComputedStyle(card, '::before');
   return line.scale !== 'none' || !(parseFloat(line.width) >= card.clientWidth - 1);
 }).length`;
+// every picture on a sheet's cards is drawn, and every clip is running
+const mediaShows = id => `[...document.querySelectorAll('#${id}-sheet .card-media')].every(media => media.matches('img') ? media.naturalWidth > 0 : !media.paused && media.currentTime > 0.1)`;
+const cardMedia = sections.flatMap(section => section.cards).flatMap(card => card.media ?? []);
+const cardLogos = sections.flatMap(section => section.cards).flatMap(card => card.logo ?? []);
 // a section of full width cards with text on both sides, and a way to compare where the two sides ended up
 const wideCards = sections.find(section => section.layout === 'stack' && section.cards.some(card => card.text || card.bullets || card.links));
 const headingAndBody = (id, test) => `(${test})(...['.card-heading', '.card-body'].map(part => document.querySelector('#${id}-sheet .card:has(.card-body) ' + part).getBoundingClientRect()))`;
+// the same for a timeline, whose two sides are the dates and the name
+const timeline = sections.find(section => section.layout === 'timeline');
+const partAndName = part => (id, test) => `(${test})(...['${part}', 'h3'].map(part => document.querySelector('#${id}-sheet .card ' + part).getBoundingClientRect()))`;
+const datesAndName = partAndName('.card-meta');
+const logoAndName = partAndName('.card-logo');
+const timelineLogo = timeline?.cards[0].logo;
+const fontSize = (id, part) => `parseFloat(getComputedStyle(document.querySelector('#${id}-sheet ${part}')).fontSize)`;
 
 // each line should be 2px thick, flat against its screen edge, and as long as that edge
 const lineProblems = `(() => {
@@ -177,6 +202,10 @@ const scenarios = {
       expect(`${section.title} draws its lines`, await page.waitFor(sheetIsStill(section.id)));
       same(`${section.title} has a full line over every card`, await page.run(cardsMissingALine(section.id)), 0);
       same(`${section.title} fits the width`, await page.run(`(() => { const b = document.querySelector('#${section.id}-sheet .sheet-body'); return b.scrollWidth <= b.clientWidth; })()`), true);
+      same(`${section.title} has every picture`, await page.run(`document.querySelectorAll('#${section.id}-sheet .card-media').length`), section.cards.filter(card => card.media).length);
+      expect(`${section.title} shows its pictures and plays its clips`, await page.waitFor(mediaShows(section.id)));
+      const logos = section.cards.filter(card => card.logo).length;
+      if (logos) expect(`${section.title} shows every logo`, await page.waitFor(`[...document.querySelectorAll('#${section.id}-sheet .card-logo')].filter(logo => logo.naturalWidth > 0).length === ${logos}`));
       await page.screenshot(`${OUTPUT}desktop-sheet-${section.id}.png`);
       const before = await page.run(activeTitle);
       await page.press('ArrowRight');
@@ -184,6 +213,10 @@ const scenarios = {
       same(`arrow keys ignored while ${section.title} is open`, await page.run(activeTitle), before);
       // a different way out each time
       if (section === wideCards) expect('wide cards put the heading beside the rest on a desktop', await page.run(headingAndBody(section.id, '(heading, body) => heading.right <= body.left')));
+      if (section === timeline) expect('a timeline puts the dates beside the name on a desktop', await page.run(datesAndName(section.id, '(dates, name) => dates.right <= name.left')));
+      if (section === timeline && timelineLogo) expect('a timeline puts the logo past the name on a desktop', await page.run(logoAndName(section.id, '(logo, name) => logo.width > 0 && logo.left >= name.right')));
+      if (section.layout === 'words') expect(`${section.title} sets its words bigger than their label`, await page.run(`${fontSize(section.id, 'li')} > 1.5 * ${fontSize(section.id, 'h3')}`));
+      if (section.layout === 'statement') same(`${section.title} is set large, with every figure`, await page.run(`[${fontSize(section.id, 'h3')} >= 48, document.querySelectorAll('#${section.id}-sheet .card-figures b').length]`), [true, section.cards.flatMap(card => card.figures ?? []).length]);
       if (i % 3 === 0) await page.press('Escape');
       if (i % 3 === 1) await page.run(`document.querySelector('#${section.id}-sheet .sheet-close').click()`);
       if (i % 3 === 2) await page.run('history.back()');
@@ -238,6 +271,8 @@ const scenarios = {
     expect('swiping sideways turns the page', await page.waitFor(`${activeTitle} === ${JSON.stringify(pageTitles[1])} && ${settled}`));
     await page.run(`location.hash = 'projects'`);
     await page.waitFor(sheetIsStill('projects'));
+    expect('the first project picture shows on a phone', await page.waitFor(`document.querySelector('#projects-sheet img.card-media').naturalWidth > 0`));
+    same('project pictures wider than the phone', await page.run(`[...document.querySelectorAll('#projects-sheet .card-media')].filter(media => media.getBoundingClientRect().right > innerWidth).length`), 0);
     await page.screenshot(`${OUTPUT}phone-projects.png`);
     expect('project links show without hover', await page.run(`document.querySelector('#projects-sheet .card-links a').checkVisibility({ opacityProperty: true })`));
     same('links too small to tap', await page.run(`[...document.querySelectorAll('#projects-sheet .card-link')].filter(link => link.offsetHeight < 44).length`), 0);
@@ -248,6 +283,15 @@ const scenarios = {
       await page.waitFor(sheetIsStill(wideCards.id));
       expect('wide cards fold into one column on a phone', await page.run(headingAndBody(wideCards.id, '(heading, body) => body.top >= heading.bottom')));
       await page.screenshot(`${OUTPUT}phone-${wideCards.id}.png`);
+      await page.press('Escape');
+      await sleep(500);
+    }
+    if (timeline) {
+      await page.run(`location.hash = '${timeline.id}'`);
+      await page.waitFor(sheetIsStill(timeline.id));
+      expect('a timeline puts the dates over the name on a phone', await page.run(datesAndName(timeline.id, '(dates, name) => dates.bottom <= name.top')));
+      if (timelineLogo) expect('a timeline puts the logo beside the dates on a phone', await page.run(`(${logoAndName(timeline.id, '(logo, name) => logo.width > 0 && logo.bottom <= name.top')}) && ${datesAndName(timeline.id, '(dates) => dates.right')} <= ${logoAndName(timeline.id, '(logo) => logo.left')}`));
+      await page.screenshot(`${OUTPUT}phone-${timeline.id}.png`);
       await page.press('Escape');
       await sleep(500);
     }
@@ -268,6 +312,111 @@ const scenarios = {
     page.problems.length = 0; // the blocked downloads are the point of this one
     return page;
   },
+
+  async 'cube without the fluid'(open) {
+    const page = await open('/', { blockUrls: ['*fluid-sim.js*'] });
+    await goToIntro(page);
+    await waitForCube(page);
+    await sleep(500);
+    expect('with no fluid the cube draws on its own canvas', await vanishesWith(page, '#intro-cube', await page.run(cubeFace)));
+    page.problems.length = 0; // the blocked download is the point of this one
+    return page;
+  },
+};
+
+for (const reducedMotion of [false, true]) {
+  const when = reducedMotion ? ', motion turned off' : '';
+  scenarios[`fluid behind the cube${when}`] = async open => {
+    const page = await open('/', { reducedMotion });
+    await page.waitFor(`document.getElementById('fluid').width > 300`);
+    await waitForCube(page);
+    let strip;
+    const look = (clip = strip) => lookAt(page, clip);
+    // keeps looking until the picture has held still for three looks, or until it changes
+    const lookUntil = async (changes, timeout, clip) => {
+      for (let last = await look(clip), held = 1, end = Date.now() + timeout; Date.now() < end;) {
+        await sleep(300);
+        const now = await look(clip);
+        held = now === last ? held + 1 : 1;
+        if (changes ? held === 1 : held === 3) return now;
+        last = now;
+      }
+    };
+    // fluid that has been pushed keeps moving for seconds, so a picture that holds still at once means nothing pushed it.
+    // the first screen clear of the header, the arrows and the scroll cue
+    const [width, height] = await page.run(`[innerWidth, innerHeight]`);
+    const firstScreen = { x: 80, y: 100, width: width - 160, height: height - 260 };
+    const empty = await lookUntil(false, 2000, firstScreen);
+    expect(`nothing pushes the fluid when the page opens${when}`, empty);
+    await goToIntro(page);
+    same(`the fluid fills the screen behind the cube${when}`, await page.run(`(({ left, top, width, height }) => [left, top, width >= document.documentElement.clientWidth, height >= innerHeight])(document.getElementById('fluid').getBoundingClientRect())`), [0, 0, true, true]);
+    // a strip of bare page beside the cube, where nothing but the fluid can change the picture
+    const cube = await page.run(`(({ left, top, height }) => ({ left, top, height, scrollY }))(document.getElementById('intro-cube').getBoundingClientRect())`);
+    strip = { x: cube.left - 200, y: cube.top + cube.scrollY, width: 200, height: cube.height };
+    const face = await page.run(cubeFace);
+    expect(`the cube slides in without pushing the fluid${when}`, await lookUntil(false, 2000));
+    // back up to put some colour in the fluid and freeze it with p, so from here the picture only changes when something new pushes it
+    await page.run(`scrollTo(0, 0)`);
+    await page.waitFor(atHero);
+    await page.drag(300, 300, 700, 200);
+    await sleep(200);
+    expect(`the pointer paints on the first screen${when}`, await look(firstScreen) !== empty);
+    for (const type of ['rawKeyDown', 'keyUp']) await page.call('Input.dispatchKeyEvent', { type, key: 'p', code: 'KeyP', windowsVirtualKeyCode: 80 });
+    await goToIntro(page);
+    const still = await lookUntil(false, 10000);
+    expect(`the fluid holds still once the cube has arrived${when}`, still);
+    for (let i = 0; i <= 10; i++) await page.move(cube.left - 180 + i * 16, cube.top + 20 + i * 16);
+    await sleep(400);
+    same(`moving the pointer over the cube screen leaves the fluid alone${when}`, await look() === still, true);
+    expect(`the cube is drawn inside the fluid's picture${when}`, await vanishesWith(page, '#fluid', face));
+    const faceBefore = await look(face);
+    await page.press('ArrowRight');
+    if (reducedMotion) {
+      await sleep(1000);
+      same('with motion turned off the cube leaves the fluid alone', await look() === still, true);
+    } else {
+      expect('turning the cube stirs the fluid', await lookUntil(true, 3000));
+      // back on the face it started on, now with new colours around it
+      await page.press('ArrowLeft');
+      await page.waitFor(`${activeTitle} === ${JSON.stringify(home.title)} && ${settled}`);
+      const faceAfter = await lookUntil(false, 5000, face);
+      expect('the fluid lights the cube', faceAfter && faceAfter !== faceBefore);
+    }
+    return page;
+  };
+}
+
+scenarios['dog page'] = async open => {
+  const page = await open('/dog/', { width: 1280, height: 900 });
+  const film = `document.getElementById('film')`;
+  const text = id => `document.getElementById('${id}').textContent`;
+  const picture = id => `document.getElementById('${id}').toDataURL()`;
+  const playhead = `Number(document.querySelector('#chart .head').getAttribute('x1'))`;
+  await page.run(`document.getElementById('compare').scrollIntoView({ behavior: 'instant' })`);
+  expect('the dog film plays', await page.waitFor(`!${film}.paused && ${film}.currentTime > 0.1`));
+  same('the tiles say which is which', await page.run(`[...document.querySelectorAll('#compare h3')].map(heading => heading.textContent).join()`), 'Before,After,Forearm angle,Joints');
+  same('nothing is loaded from another site but the font', await page.run(`document.querySelectorAll('iframe, video[src^=http], img[src^=http]').length`), 0);
+  same('each step of how it is built has its drawing', await page.run(`document.querySelectorAll('.steps li svg').length`), 5);
+  expect('before and after show different takes', await page.waitFor(`${picture('before')}.length > 5000 && ${picture('before')} !== ${picture('after')}`));
+  same('the landing angles come from the recording', await page.run(`${text('lands-before')} + ', ' + ${text('lands-after')}`), `${dog.before.forearmAtLanding}\u00b0 above level, ${-dog.after.forearmAtLanding}\u00b0 below level`);
+  same('the graph has a line for each take', await page.run(`document.querySelectorAll('#chart path.series').length`), 2);
+  const [before, after] = await page.run(`[${playhead}, ${picture('joints')}]`);
+  await page.run(`const box = document.getElementById('chart').getBoundingClientRect(); document.getElementById('chart').dispatchEvent(new PointerEvent('pointerdown', { clientX: box.left + box.width * 0.8, clientY: box.top + 20, pointerId: 1, bubbles: true }))`);
+  expect('a press on the graph stops the film and moves it there', await page.waitFor(`${film}.paused && Math.floor(${film}.currentTime * ${dog.fps}) > ${dog.after.lands}`));
+  expect('the graph and the joints follow the frame', await page.waitFor(`${playhead} !== ${before} && ${picture('joints')} !== ${JSON.stringify(after)}`));
+  same('dog page fits a desktop', await page.run(`document.documentElement.scrollWidth <= innerWidth`), true);
+  await sleep(300);
+  await page.screenshot(`${OUTPUT}dog-desktop.png`);
+  return page;
+};
+
+scenarios['dog page on a phone'] = async open => {
+  const page = await open('/dog/', PHONE);
+  await page.waitFor(`document.getElementById('film').readyState > 1`);
+  same('dog page fits a phone', await page.run(`document.documentElement.scrollWidth <= innerWidth`), true);
+  same('dog page buttons too small to tap', await page.run(`[...document.querySelectorAll('.controls button, .dog-main .card-link')].filter(button => button.offsetHeight < 44).length`), 0);
+  await page.screenshot(`${OUTPUT}dog-phone.png`);
+  return page;
 };
 
 const otherSizes = {
@@ -299,11 +448,16 @@ for (const [name, size] of Object.entries(otherSizes)) {
 // the content itself: every section complete, ids unique, every local file really there
 const ids = sections.map(section => section.id);
 same('section ids are unique', ids.length, new Set(ids).size);
-for (const file of [home.icon, home.resume, ...sections.map(section => section.icon), 'media/icons/favicon.svg', 'media/icons/apple-touch-icon.png', 'media/img/social-preview.jpg']) {
+same('card pictures with nothing to read out', cardMedia.filter(media => !media.alt).length, 0);
+for (const file of [home.icon, home.resume, ...sections.map(section => section.icon), ...cardMedia.flatMap(media => [media.src, media.poster ?? []].flat()), ...cardLogos, 'media/icons/favicon.svg', 'media/icons/apple-touch-icon.png', 'media/img/social-preview.jpg']) {
   expect(`${file} exists`, await readFile(new URL(`../${file}`, import.meta.url)).then(data => data.length > 0, () => false));
 }
 for (const { title, url } of sections.flatMap(section => section.cards.flatMap(card => (card.links ?? []).map(link => ({ title: card.title, url: link.url }))))) {
-  expect(`link on ${title} is valid`, URL.canParse(url), url);
+  // a link with no site in it is a page of this one
+  expect(`link on ${title} is valid`, URL.canParse(url) || await readFile(new URL(`../${url}index.html`, import.meta.url)).then(() => true, () => false), url);
+}
+for (const [, file] of (await readFile(new URL('../dog/index.html', import.meta.url), 'utf8')).matchAll(/(?:src|poster)="\.\.\/(media\/dog\/[^"]+)"/g)) {
+  expect(`${file} exists`, await readFile(new URL(`../${file}`, import.meta.url)).then(data => data.length > 0, () => false));
 }
 
 await mkdir(OUTPUT, { recursive: true });
@@ -318,7 +472,7 @@ await Promise.all(Array.from({ length: BROWSERS_AT_ONCE }, async () => {
       // script builds the page, and a slow font download can hold that back for seconds, so wait for it before poking anything
       const page = await scenario(async (path = '/', options) => {
         const opened = await browser.openPage(site.url + path, options);
-        await opened.waitFor(`document.querySelector('.page')`, 30000);
+        await opened.waitFor(`document.querySelector('.page, .dog-main')`, 30000);
         return opened;
       });
       same(`no errors during "${name}"`, page.problems, []);

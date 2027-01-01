@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+
+    <title>Procedural dog animation - Quinn Aho</title>
+    <meta name="description" content="A border collie in Unreal Engine whose movement is reshaped by rules, so it climbs, leaps and turns to fit the ground. The limits come from video of real dogs.">
+    <link rel="canonical" href="https://quinnaho.dev/dog/">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Procedural dog animation - Quinn Aho">
+    <meta property="og:description" content="A border collie whose movement is reshaped by rules, checked against video of real dogs.">
+    <meta property="og:url" content="https://quinnaho.dev/dog/">
+    <meta property="og:image" content="https://quinnaho.dev/media/dog/look.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" href="../media/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../media/icons/apple-touch-icon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="dog.css">
+  </head>
+  <body>
+    <header class="site-header dog-header">
+      <a class="card-link" href="../#projects">&larr; Quinn Aho</a>
+    </header>
+
+    <main class="dog-main">
+      <section>
+        <h1>Procedural dog animation</h1>
+        <p class="lead">A border collie whose movement is reshaped by rules, so it climbs, leaps and turns to fit the ground. The limits come from video of real dogs.</p>
+        <p class="card-meta"><span>Unreal Engine 5.8</span><span>C++</span><span>Private game</span></p>
+        <figure>
+          <video class="clip framed wide" src="../media/dog/look.mp4" poster="../media/dog/look.jpg" width="640" height="480" muted loop playsinline aria-label="The dog looks round at a trot, stops and turns"></video>
+          <figcaption>Looks round at a trot. Once it stands, the body follows the head.</figcaption>
+        </figure>
+        <div class="tiles">
+          <figure>
+            <video class="clip framed" src="../media/dog/gaits.mp4" poster="../media/dog/gaits.jpg" width="640" height="480" muted loop playsinline preload="none" aria-label="The dog walks, trots and runs, seen from the side"></video>
+            <figcaption>Walk, trot and run, at half speed.</figcaption>
+          </figure>
+          <figure>
+            <video class="clip framed" src="../media/dog/sit.mp4" poster="../media/dog/sit.jpg" width="640" height="480" muted loop playsinline preload="none" aria-label="The dog sits down, gets up and trots off"></video>
+            <figcaption>Sits, then sets off.</figcaption>
+          </figure>
+          <figure>
+            <video class="clip framed" src="../media/dog/lie.mp4" poster="../media/dog/lie.jpg" width="640" height="480" muted loop playsinline preload="none" aria-label="The dog lies down, gets up and trots off"></video>
+            <figcaption>Lies down, then sets off.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="compare">
+        <h2>One rule, measured</h2>
+        <p class="lead">A 90 cm block used to be climbed like a wall. One rule now lets the dog leap it in one arc. Drag the graph to move every view.</p>
+
+        <div class="rule">
+          <figure>
+            <h3><i class="key before"></i>Before</h3>
+            <canvas class="framed" id="before" role="img" aria-label="Before the rule: the dog climbs the block like a wall"></canvas>
+          </figure>
+          <figure>
+            <h3><i class="key after"></i>After</h3>
+            <canvas class="framed" id="after" role="img" aria-label="After the rule: the dog leaps onto the block in one arc"></canvas>
+          </figure>
+          <figure class="full">
+            <h3>Forearm angle</h3>
+            <svg id="chart" tabindex="0" role="slider" aria-label="Frame of the jump. The graph shows the forearm angle before and after the rule."></svg>
+          </figure>
+          <figure class="full">
+            <h3>Joints</h3>
+            <canvas class="framed joints" id="joints" role="img" aria-label="Side view of the dog's joints before and after the rule, on the same frame"></canvas>
+          </figure>
+        </div>
+
+        <div class="controls">
+          <button id="play" type="button">Play</button>
+          <p class="note">Forearm as the paw lands: before <b id="lands-before"></b>, after <b id="lands-after"></b>. The band and the wedges mark real dogs, <b>30&deg; to 75&deg; below level</b>, read off video.</p>
+        </div>
+
+        <video id="film" src="../media/dog/compare.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      </section>
+
+      <section>
+        <h2>How it's built</h2>
+        <ol class="steps">
+          <li>
+            <svg class="glyph" viewBox="0 0 96 56" aria-hidden="true">
+              <rect class="dim" x="6" y="12" width="24" height="32"/><rect class="dim" x="66" y="12" width="24" height="32"/><rect x="36" y="8" width="24" height="40"/>
+              <path class="dim" d="M11 34l5-8 5 5 4-9M71 30l5 4 5-9 4 3"/><path d="M41 36l6-12 5 7 4-13"/>
+            </svg>
+            <h3>Motion matching</h3>
+            <p>Unreal picks the clip from a bought animation set.</p>
+          </li>
+          <li>
+            <svg class="glyph" viewBox="0 0 96 56" aria-hidden="true">
+              <path class="dim" d="M4 46h44v-22h44"/><path d="M14 44c8-32 26-34 40-22" stroke-dasharray="2 4"/><circle cx="14" cy="45" r="2"/><circle cx="55" cy="23" r="2"/>
+            </svg>
+            <h3>Rule layer, C++</h3>
+            <p>18 modules reshape it for the ground ahead.</p>
+          </li>
+          <li>
+            <svg class="glyph" viewBox="0 0 96 56" aria-hidden="true">
+              <path class="dim" d="M4 48h88M30 8l22 14-6 15 14 11"/><circle class="dim" cx="60" cy="48" r="4"/>
+              <path d="M30 8l14 16-10 14 8 10"/><circle cx="30" cy="8" r="2"/><circle cx="44" cy="24" r="2"/><circle cx="34" cy="38" r="2"/><circle cx="42" cy="48" r="4"/>
+            </svg>
+            <h3>Control Rig and IK</h3>
+            <p>Place the paws on the ground.</p>
+          </li>
+          <li>
+            <svg class="glyph" viewBox="0 0 96 56" aria-hidden="true">
+              <path class="wedge" d="M60 12L28.8 30A36 36 0 0 0 50.7 46.8Z"/><path class="dim" d="M60 12H18"/><path d="M60 12L39 39"/><circle cx="60" cy="12" r="2"/>
+            </svg>
+            <h3>Real-dog limits</h3>
+            <p>Read off video, set by hand.</p>
+          </li>
+          <li>
+            <svg class="glyph" viewBox="0 0 96 56" aria-hidden="true">
+              <rect class="wedge" x="6" y="16" width="62" height="20"/><path d="M6 30c8-10 12 6 20-2s12 8 20 0 12-6 22-2M76 28l5 6 10-14"/>
+              <path class="dim" d="M6 46h62M6 44v4M16 44v4M26 44v4M36 44v4M46 44v4M56 44v4M66 44v4"/>
+            </svg>
+            <h3>Checks</h3>
+            <p>Moves are recorded as bones and judged by code. 4,315 tests.</p>
+          </li>
+        </ol>
+        <p class="note">The dog, its clips and the IK plugin are bought. I designed the rule layer, the recorder and the checks, written with AI coding agents.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer dog-footer">
+      <p>&copy; 2026 Quinn Aho</p>
+    </footer>
+
+    <script type="module" src="dog.js"></script>
+  </body>
+</html>

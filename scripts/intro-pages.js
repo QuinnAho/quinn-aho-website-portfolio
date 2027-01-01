@@ -22,7 +22,6 @@ export function startPager(scroller, screen) {
   function setCurrent(index) {
     if (index === headingTo) headingTo = null;
     if (index === pager.current) return;
-    scroller.dataset.direction = index > pager.current ? 'right' : 'left'; // the title underline wipes this way
     pager.current = index;
     pages.forEach((page, i) => page.classList.toggle('active', i === index));
     pager.onChange(index);

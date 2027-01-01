@@ -23,7 +23,8 @@ SOFTWARE.
 */
 
 // Changed from the original: the demo menu and app promo are gone, letters block the fluid
-// (see drawTextMask), it follows the mouse without a click, and it rests while off screen.
+// (see drawTextMask), it follows the mouse without a click, it starts empty, it stays behind the next screen
+// where the cube sits in it (see hold) and pushes it (see stir), and it rests under an open sheet.
 
 // Simulation section
 
@@ -78,7 +79,6 @@ const { gl, ext } = getWebGLContext(canvas);
 
 // The hidden message: fluid can't enter these letters, so moving it around reveals them
 const textMaskTexture = gl.createTexture();
-gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 drawTextMask();
 
 function drawTextMask () {
@@ -99,6 +99,7 @@ function drawTextMask () {
     textCtx.fillText('QUINN.', middleX, middleY + lineOffset);
 
     gl.bindTexture(gl.TEXTURE_2D, textMaskTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); // set here each time, because whatever draws the solid shares this gl and changes it
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -422,6 +423,11 @@ const displayShaderSource = `
     uniform sampler2D uDithering;
     uniform vec2 ditherScale;
     uniform vec2 texelSize;
+    uniform float uScreenEnd;
+    #ifdef SOLID
+    uniform sampler2D uSolid;
+    uniform vec4 uSolidPlace;
+    #endif
 
     vec3 linearToGamma (vec3 color) {
         color = max(color, vec3(0));
@@ -459,12 +465,22 @@ const displayShaderSource = `
     #endif
     #endif
 
+        // past the end of the fluid's own screen it is dimmed, so white text there keeps its contrast
+        float veil = vUv.y < uScreenEnd ? 0.4 : 1.0;
+        c *= veil;
+
+    #ifdef SOLID
+        // the solid goes in before the bloom, so the fluid's glow spills over its edges
+        vec4 solid = texture2D(uSolid, (vUv - uSolidPlace.xy) / uSolidPlace.zw);
+        c = c * (1.0 - solid.a) + solid.rgb;
+    #endif
+
     #ifdef BLOOM
         float noise = texture2D(uDithering, vUv * ditherScale).r;
         noise = noise * 2.0 - 1.0;
         bloom += noise / 255.0;
         bloom = linearToGamma(bloom);
-        c += bloom;
+        c += bloom * veil;
     #endif
 
         float a = max(c.r, max(c.g, c.b));
@@ -777,11 +793,12 @@ const textCollisionShaderSource = `
     precision mediump float;
     uniform sampler2D uVelocity;
     uniform sampler2D uTextMask;
+    uniform vec4 uPlace;
     varying vec2 vUv;
-    
+
     void main () {
         vec2 vel = texture2D(uVelocity, vUv).xy;
-        vec4 mask = texture2D(uTextMask, vUv);
+        vec4 mask = texture2D(uTextMask, (vUv - uPlace.xy) / uPlace.zw);
         // If inside the text (alpha > 0.5), set velocity to zero.
         if (mask.a > 0.5) {
             vel = vec2(0.0);
@@ -794,11 +811,12 @@ const textClearShaderSource = `
     precision mediump float;
     uniform sampler2D uDye;
     uniform sampler2D uTextMask;
+    uniform vec4 uPlace;
     varying vec2 vUv;
-    
+
     void main () {
         vec3 dyeColor = texture2D(uDye, vUv).rgb;
-        vec4 mask = texture2D(uTextMask, vUv);
+        vec4 mask = texture2D(uTextMask, (vUv - uPlace.xy) / uPlace.zw);
         // If inside the text, clear the dye.
         if (mask.a > 0.5) {
             dyeColor = vec3(0.0);
@@ -1076,68 +1094,77 @@ function createTextureAsync (url) {
     return obj;
 }
 
-function updateKeywords () {
+function updateKeywords (solid) {
     let displayKeywords = [];
     if (config.SHADING) displayKeywords.push("SHADING");
     if (config.BLOOM) displayKeywords.push("BLOOM");
     if (config.SUNRAYS) displayKeywords.push("SUNRAYS");
+    if (solid) displayKeywords.push("SOLID");
     displayMaterial.setKeywords(displayKeywords);
 }
 
+updateKeywords(true); // builds the shader with a solid in it now, so it isn't built in the middle of a scroll
 updateKeywords();
-initFramebuffers();
-multipleSplats(parseInt(Math.random() * 20) + 5);
+initFramebuffers(); // it starts empty: nothing is in the fluid until the pointer or the cube puts it there
 
 let lastUpdateTime = Date.now();
 let colorUpdateTimer = 0.0;
-let nextFrame = null;
+let stirColor = generateColor();
 
-new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting && nextFrame === null) {
-        nextFrame = requestAnimationFrame(update);
-    } else if (!entry.isIntersecting) {
-        cancelAnimationFrame(nextFrame);
-        nextFrame = null;
-    }
-}).observe(canvas);
+const onFirstScreen = () => scrollY < canvas.clientHeight / 8; // the next screen hasn't come up over the letters
+const underASheet = () => document.querySelector('dialog[open]');
+
+// something solid sits in the fluid, drawn by other code with this same gl. once a frame it is handed the fluid's
+// colours and glow to light itself with, and gives back its picture, that picture's place on the screen (left, bottom,
+// width and height, each as a part of the whole screen) and whether the page is carrying it along just now.
+// the fluid only flows round it while it stays put, so it can slide in without leaving a mark.
+// it gives back nothing while it's out of sight
+let drawSolid = () => null;
+export function hold (draw) { drawSolid = draw; }
+export { canvas, gl };
+const WHOLE_SCREEN = [0, 0, 1, 1];
+
+requestAnimationFrame(update);
 
 function update () {
+    requestAnimationFrame(update);
+    if (underASheet()) return;
     const dt = calcDeltaTime();
     if (resizeCanvas()) {
         initFramebuffers();
         drawTextMask();
     }
     updateColors(dt);
+    const solid = drawSolid(dye.read.texture, bloom.texture);
     applyInputs();
     if (!config.PAUSED)
         step(dt);
+    if (onFirstScreen())
+        keepOutOf(textMaskTexture, WHOLE_SCREEN);
+    if (solid && !solid.carried)
+        keepOutOf(solid.picture, solid.place);
+    render(null, solid);
+}
 
-    // --- Apply text collision pass to velocity ---
-    // This pass sets the velocity to zero where the text mask is opaque,
-    // effectively preventing fluid motion within the letters.
+// the fluid can't get into a mask: no flow where the mask is solid, and no dye
+function keepOutOf (mask, place) {
     textCollisionProgram.bind();
     gl.uniform1i(textCollisionProgram.uniforms.uVelocity, velocity.read.attach(0));
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, textMaskTexture);
+    gl.bindTexture(gl.TEXTURE_2D, mask);
     gl.uniform1i(textCollisionProgram.uniforms.uTextMask, 1);
-    // Set repulsionStrength to 1.0 to fully cancel velocity in text areas.
-    gl.uniform1f(textCollisionProgram.uniforms.repulsionStrength, 1.0);
+    gl.uniform4f(textCollisionProgram.uniforms.uPlace, ...place);
     blit(velocity.write);
     velocity.swap();
 
-    // --- Apply text clear pass to dye ---
-    // This pass clears the fluid color/density where the text mask is opaque.
     textClearProgram.bind();
     gl.uniform1i(textClearProgram.uniforms.uDye, dye.read.attach(0));
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, textMaskTexture);
+    gl.bindTexture(gl.TEXTURE_2D, mask);
     gl.uniform1i(textClearProgram.uniforms.uTextMask, 1);
+    gl.uniform4f(textClearProgram.uniforms.uPlace, ...place);
     blit(dye.write);
     dye.swap();
-
-    // Render the final display
-    render(null);
-    nextFrame = requestAnimationFrame(update);
 }
 
 
@@ -1169,6 +1196,7 @@ function updateColors (dt) {
         pointers.forEach(p => {
             p.color = generateColor();
         });
+        stirColor = generateColor();
     }
 }
 
@@ -1249,7 +1277,7 @@ function step (dt) {
     dye.swap();
 }
 
-function render (target) {
+function render (target, solid) {
     if (config.BLOOM)
         applyBloom(dye.read, bloom);
     if (config.SUNRAYS) {
@@ -1269,7 +1297,7 @@ function render (target) {
         drawColor(target, normalizeColor(config.BACK_COLOR));
     if (target == null && config.TRANSPARENT)
         drawCheckerboard(target);
-    drawDisplay(target);
+    drawDisplay(target, solid);
 }
 
 function drawColor (target, color) {
@@ -1284,11 +1312,19 @@ function drawCheckerboard (target) {
     blit(target);
 }
 
-function drawDisplay (target) {
+function drawDisplay (target, solid) {
     let width = target == null ? gl.drawingBufferWidth : target.width;
     let height = target == null ? gl.drawingBufferHeight : target.height;
 
+    updateKeywords(solid);
     displayMaterial.bind();
+    gl.uniform1f(displayMaterial.uniforms.uScreenEnd, 1 - canvas.parentElement.getBoundingClientRect().bottom / canvas.clientHeight);
+    if (solid) {
+        gl.activeTexture(gl.TEXTURE4);
+        gl.bindTexture(gl.TEXTURE_2D, solid.picture);
+        gl.uniform1i(displayMaterial.uniforms.uSolid, 4);
+        gl.uniform4f(displayMaterial.uniforms.uSolidPlace, ...solid.place);
+    }
     if (config.SHADING)
         gl.uniform2f(displayMaterial.uniforms.texelSize, 1.0 / width, 1.0 / height);
     gl.uniform1i(displayMaterial.uniforms.uTexture, dye.read.attach(0));
@@ -1410,6 +1446,18 @@ function splat (x, y, dx, dy, color) {
     dye.swap();
 }
 
+// something else on the page pushes the fluid: where it is and how far it just moved, in screen pixels
+const STIR_FULL_AT = 10; // pixels a frame. slower than this leaves less dye
+const STIR_STRENGTH = 0.5; // how hard it pushes and how much dye it leaves, against the pointer's 1
+export function stir (x, y, dx, dy) {
+    if (underASheet()) return;
+    const amount = Math.min(1, Math.hypot(dx, dy) / STIR_FULL_AT) * STIR_STRENGTH;
+    const pushX = correctDeltaX(dx / canvas.clientWidth) * config.SPLAT_FORCE * STIR_STRENGTH;
+    const pushY = correctDeltaY(-dy / canvas.clientHeight) * config.SPLAT_FORCE * STIR_STRENGTH;
+    const color = { r: stirColor.r * amount, g: stirColor.g * amount, b: stirColor.b * amount };
+    splat(x / canvas.clientWidth, 1 - y / canvas.clientHeight, pushX, pushY, color);
+}
+
 function correctRadius (radius) {
     let aspectRatio = canvas.width / canvas.height;
     if (aspectRatio > 1)
@@ -1440,8 +1488,8 @@ canvas.addEventListener('touchstart', e => {
     while (touches.length >= pointers.length)
         pointers.push(new pointerPrototype());
     for (let i = 0; i < touches.length; i++) {
-        let posX = scaleByPixelRatio(touches[i].pageX);
-        let posY = scaleByPixelRatio(touches[i].pageY);
+        let posX = scaleByPixelRatio(touches[i].clientX);
+        let posY = scaleByPixelRatio(touches[i].clientY);
         updatePointerDownData(pointers[i + 1], touches[i].identifier, posX, posY);
     }
 }, { passive: true });
@@ -1451,8 +1499,8 @@ canvas.addEventListener('touchmove', e => {
     for (let i = 0; i < touches.length; i++) {
         let pointer = pointers[i + 1];
         if (!pointer.down) continue;
-        let posX = scaleByPixelRatio(touches[i].pageX);
-        let posY = scaleByPixelRatio(touches[i].pageY);
+        let posX = scaleByPixelRatio(touches[i].clientX);
+        let posY = scaleByPixelRatio(touches[i].clientY);
         updatePointerMoveData(pointer, posX, posY);
     }
 }, { passive: true });
@@ -1470,9 +1518,9 @@ function releaseTouches (e) {
     }
 }
 
-// p pauses, space adds a burst. only while the fluid is on screen and nothing else has focus
+// p pauses, space adds a burst. only on the first screen and while nothing else has focus
 window.addEventListener('keydown', e => {
-    if (nextFrame === null || e.target !== document.body) return;
+    if (!onFirstScreen() || e.target !== document.body) return;
     if (e.code === 'KeyP')
         config.PAUSED = !config.PAUSED;
     if (e.key === ' ') {

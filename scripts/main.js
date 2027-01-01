@@ -37,8 +37,10 @@ startSheets(sections, {
   onClose: () => guide.say(messages.onCloseSection),
 });
 
-// the visuals are extras: if webgl or the three.js download fails, the site still works
-startCube(document.getElementById('intro-cube'), [home.icon, ...sections.map(section => section.icon)], pager.goTo)
+// the visuals are extras: if webgl or the three.js download fails, the site still works.
+// the cube is drawn inside the fluid when there is one, and on its own when there isn't
+const fluid = import('./fluid-sim.js').catch(error => console.warn('fluid sim skipped:', error));
+startCube(document.getElementById('intro-cube'), [home.icon, ...sections.map(section => section.icon)], pager.goTo, fluid)
   .then(cube => {
     cube.show(pager.current);
     showOnCube = cube.show;
@@ -47,8 +49,6 @@ startCube(document.getElementById('intro-cube'), [home.icon, ...sections.map(sec
     console.warn('cube skipped:', error);
     intro.classList.add('no-cube');
   });
-
-import('./fluid-sim.js').catch(error => console.warn('fluid sim skipped:', error));
 
 // header messages that react to the visitor
 document.querySelector('.scroll-cue').addEventListener('click', () => guide.say(messages.onExplore));
@@ -66,5 +66,12 @@ new IntersectionObserver(([entry], observer) => {
   intro.classList.add('seen');
   guide.did('explored', messages.onCube);
 }, { threshold: 0.3 }).observe(intro);
+
+// clips on the cards play while they're on screen. with motion turned down they wait for a press
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const onScreen = new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) isIntersecting ? target.play().catch(() => {}) : target.pause();
+}, { threshold: 0.25 });
+for (const clip of document.querySelectorAll('video.card-media')) still ? clip.controls = true : onScreen.observe(clip);
 
 document.getElementById('year').textContent = new Date().getFullYear();

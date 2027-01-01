@@ -12,6 +12,8 @@ const CONTENT_TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.mp4': 'video/mp4',
   '.pdf': 'application/pdf',
   '.ttf': 'font/ttf',
 };
@@ -23,8 +25,12 @@ export function startServer(port = 0, root = SITE_ROOT) {
     try {
       if (!file.startsWith(normalize(root + sep))) throw new Error('outside the site folder');
       const body = await readFile(file);
-      response.writeHead(200, { 'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
-      response.end(body);
+      const headers = { 'Content-Type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' };
+      // a video can only be scrubbed when the server hands out parts of it
+      const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '');
+      if (!range) return response.writeHead(200, headers).end(body);
+      const from = Number(range[1]), to = Math.min(Number(range[2] || Infinity), body.length - 1);
+      response.writeHead(206, { ...headers, 'Content-Range': `bytes ${from}-${to}/${body.length}` }).end(body.subarray(from, to + 1));
     } catch {
       response.writeHead(404, { 'Content-Type': 'text/plain' });
       response.end('not found');
